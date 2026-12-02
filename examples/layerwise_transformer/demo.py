@@ -9,8 +9,8 @@ import torch
 from gentk.layerwise_green import (
     LayerwiseGreenOperator,
     LinearizedLayer,
-    validate_operator_adjoint,
 )
+from gentk.op_common import validate_operator_adjoint
 
 
 def _make_layer(weight: torch.Tensor, bias: torch.Tensor):

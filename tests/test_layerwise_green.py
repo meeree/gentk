@@ -4,8 +4,8 @@ from gentk.layerwise_green import (
     LayerwiseConstraintJacobian,
     LayerwiseGreenOperator,
     LinearizedLayer,
-    validate_operator_adjoint,
 )
+from gentk.op_common import validate_operator_adjoint
 
 
 def _linear_problem(depth=3, width=4, seed=0):

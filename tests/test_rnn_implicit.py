@@ -1,7 +1,7 @@
 import torch
 
 from gentk.architecture import BasicRNN, BasicRNNCell, Model
-from gentk.layerwise_green import validate_operator_adjoint
+from gentk.op_common import validate_operator_adjoint
 
 
 def _problem(dt=0.3):

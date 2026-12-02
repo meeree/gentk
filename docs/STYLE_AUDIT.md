@@ -126,7 +126,7 @@ Frozen duplication is acceptable only while all of the following remain true:
 ## Final evidence
 
 - 31 maintained Python/notebook files: zero exact duplicate files.
-- 322 normalized function/class definitions: no duplicated algorithms. The
+- 321 normalized function/class definitions: no duplicated algorithms. The
   only repeated bodies are three tiny CLI `main()` wrappers and the identity
   operator's necessarily identical forward/adjoint returns.
 - 11 maintained notebook code cells: zero exact duplicate cells.

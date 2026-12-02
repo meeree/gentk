@@ -15,7 +15,7 @@ from typing import Callable, Optional, Sequence
 
 import torch
 
-from .op_common import LinearOperator, validate_operator_adjoint
+from .op_common import LinearOperator
 
 
 TensorFn = Callable[[torch.Tensor], torch.Tensor]

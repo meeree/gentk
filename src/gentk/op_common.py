@@ -1,16 +1,14 @@
 # Defining what an operator is in general. 
 from abc import ABC, abstractmethod
 from itertools import product
-import numpy as np
-import math
-import torch
 from math import prod
+
+import numpy as np
+import torch
 from torch.utils import _pytree as pytree
 
 from .pytree_shape import ShapeSpec
 
-def _safe_reshape(x, new_shape):
-    return ShapeSpec(new_shape).reshape(x)
 
 def _safe_shape(x):
     if isinstance(x, torch.Tensor):
