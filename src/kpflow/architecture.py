@@ -61,43 +61,106 @@ class RecurrentCell(nn.Module):
 
 
 class _RNNStateJacobian(LinearOperator):
-    def __init__(self, h, W, dsigma):
+    def __init__(self, h, W, dsigma, dt=1.0):
         self.W = W
+        self.dt = float(dt)
         self.dsigma_h = dsigma(h)
         super().__init__(h.shape, h.shape, dev=h.device)
 
     def _matvec(self, dh):
-        return dh - step_down(self.dsigma_h * dh) @ self.W.T
+        recurrence = (1.0 - self.dt) * step_down(dh)
+        recurrence += self.dt * (step_down(self.dsigma_h * dh) @ self.W.T)
+        return dh - recurrence
 
     def _rmatvec(self, w):
         future = torch.cat([w[:, 1:], torch.zeros_like(w[:, :1])], dim=1)
-        return w - (future @ self.W) * self.dsigma_h
+        recurrence = (1.0 - self.dt) * future
+        recurrence += self.dt * (future @ self.W) * self.dsigma_h
+        return w - recurrence
+
+    def inverse(self, solver="neumann", solver_kwargs=None, **kwargs):
+        """Return the exact finite-horizon causal inverse."""
+        return _RNNGreen(self.dsigma_h, self.W, self.dt)
 
     def __str__(self):
         return "D_hF[BasicRNN]"
 
 
+class _RNNGreen(LinearOperator):
+    """Exact causal inverse of the vanilla-RNN state Jacobian."""
+
+    def __init__(self, dsigma_h, W, dt):
+        self.dsigma_h = dsigma_h
+        self.W = W
+        self.dt = float(dt)
+        super().__init__(dsigma_h.shape, dsigma_h.shape, dev=dsigma_h.device)
+
+    def _matvec(self, b):
+        batch, time, hidden = b.shape
+        previous = b.new_zeros(batch, hidden)
+        result = []
+        for t in range(time):
+            if t:
+                recurrence = (1.0 - self.dt) * previous
+                recurrence += self.dt * (
+                    (previous * self.dsigma_h[:, t - 1]) @ self.W.T
+                )
+                previous = b[:, t] + recurrence
+            else:
+                previous = b[:, t]
+            result.append(previous)
+        return torch.stack(result, dim=1)
+
+    def _rmatvec(self, b):
+        batch, time, hidden = b.shape
+        following = b.new_zeros(batch, hidden)
+        result = [None] * time
+        for t in range(time - 1, -1, -1):
+            if t < time - 1:
+                recurrence = (1.0 - self.dt) * following
+                recurrence += self.dt * (
+                    (following @ self.W) * self.dsigma_h[:, t]
+                )
+                following = b[:, t] + recurrence
+            else:
+                following = b[:, t]
+            result[t] = following
+        return torch.stack(result, dim=1)
+
+    def __str__(self):
+        return "Green[D_hF BasicRNN exact]"
+
+
 class _RNNParamJacobian(LinearOperator):
-    def __init__(self, h, theta, x, sigma):
+    def __init__(self, h, theta, x, sigma, dt=1.0):
         self.site_h = sigma(step_down(h))
         self.theta = theta
         self.x = x
+        self.dt = float(dt)
         super().__init__(ShapeSpec.from_tree(theta), h.shape, dev=h.device)
 
     def _matvec(self, dtheta):
-        out = torch.zeros((*self.x.shape[:-1], self.shape_out[-1]), dtype=self.x.dtype, device=self.x.device)
-        out = out - self.site_h @ dtheta["weight_hh"].T
-        out = out - self.x @ dtheta["weight_ih"].T
+        out = torch.zeros(
+            (*self.x.shape[:-1], self.shape_out[-1]),
+            dtype=self.x.dtype,
+            device=self.x.device,
+        )
+        out = out - self.dt * (self.site_h @ dtheta["weight_hh"].T)
+        out = out - self.dt * (self.x @ dtheta["weight_ih"].T)
         if "bias" in dtheta:
-            out = out - dtheta["bias"]
+            out = out - self.dt * dtheta["bias"]
         return out
 
     def _rmatvec(self, w):
         grad = {key: torch.zeros_like(param) for key, param in self.theta.items()}
-        grad["weight_hh"] = -torch.einsum("btn,btm->nm", w, self.site_h)
-        grad["weight_ih"] = -torch.einsum("btn,bti->ni", w, self.x)
+        grad["weight_hh"] = -self.dt * torch.einsum(
+            "btn,btm->nm", w, self.site_h
+        )
+        grad["weight_ih"] = -self.dt * torch.einsum(
+            "btn,bti->ni", w, self.x
+        )
         if "bias" in self.theta:
-            grad["bias"] = -w.sum(dim=(0, 1))
+            grad["bias"] = -self.dt * w.sum(dim=(0, 1))
         return grad
 
     def __str__(self):
@@ -105,7 +168,16 @@ class _RNNParamJacobian(LinearOperator):
 
 
 class BasicRNNCell(RecurrentCell):
-    def __init__(self, n_in, n, bias=True, activation=torch.tanh, linear=False, **kwargs):
+    def __init__(
+        self,
+        n_in,
+        n,
+        bias=True,
+        activation=torch.tanh,
+        linear=False,
+        dt=1.0,
+        **kwargs,
+    ):
         super().__init__()
         if kwargs:
             raise TypeError(f"Unsupported BasicRNNCell kwargs: {sorted(kwargs)}")
@@ -116,6 +188,13 @@ class BasicRNNCell(RecurrentCell):
         self.weight_ih = nn.Parameter(torch.empty(n, n_in))
         self.weight_hh = nn.Parameter(torch.empty(n, n))
         self.bias = nn.Parameter(torch.empty(n)) if bias else None
+        self.dt = float(dt)
+        # ``functional_call`` traces module tensor operations. Keeping the
+        # integration step as a buffer avoids PyTorch trying to functionalize
+        # a Python float while still moving the value with the module.
+        self.register_buffer(
+            "_dt_tensor", torch.tensor(self.dt), persistent=False
+        )
         self.sigma, self.dsigma = _activation_pair(activation)
         self.reset_parameters()
 
@@ -128,22 +207,25 @@ class BasicRNNCell(RecurrentCell):
     def forward(self, h, x=None):
         if x is None:
             x, h = h, None
-        elif h.shape[-1] == self.input_size and x.shape[-1] == self.hidden_size:
-            x, h = h, x
         if h is None:
             h = torch.zeros((*x.shape[:-1], self.hidden_size), dtype=x.dtype, device=x.device)
         out = self.sigma(h) @ self.weight_hh.T + x @ self.weight_ih.T
         if self.bias is not None:
             out = out + self.bias
-        return out
+        dt = self._dt_tensor.to(dtype=out.dtype, device=out.device)
+        return h + dt * (out - h)
 
     def analytic_jacobians(self, primals):
         if self.dsigma is None:
             return None
         h, theta, x = primals
         return {
-            "state": lambda p: _RNNStateJacobian(p[0], p[1]["weight_hh"], self.dsigma),
-            "param": lambda p: _RNNParamJacobian(p[0], p[1], p[2], self.sigma),
+            "state": lambda p: _RNNStateJacobian(
+                p[0], p[1]["weight_hh"], self.dsigma, self.dt
+            ),
+            "param": lambda p: _RNNParamJacobian(
+                p[0], p[1], p[2], self.sigma, self.dt
+            ),
         }
 
 
@@ -172,17 +254,31 @@ class BasicRNN(nn.Module):
 
 
 class Model(nn.Module):
-    def __init__(self, input_size=3, hidden_size=100, output_size=3, rnn=nn.GRU, bias=True, **kwargs):
+    def __init__(
+        self,
+        input_size=3,
+        hidden_size=100,
+        output_size=3,
+        rnn=nn.GRU,
+        bias=True,
+        rnn_bias=None,
+        **kwargs,
+    ):
         super().__init__()
+        rnn_bias = bias if rnn_bias is None else rnn_bias
         if rnn in (nn.RNN, nn.RNNCell):
-            self.rnn = nn.RNN(input_size, hidden_size, batch_first=True, bias=bias, **kwargs)
+            self.rnn = nn.RNN(
+                input_size, hidden_size, batch_first=True, bias=rnn_bias, **kwargs
+            )
         elif rnn in (nn.GRU, nn.GRUCell):
-            self.rnn = nn.GRU(input_size, hidden_size, batch_first=True, bias=bias, **kwargs)
+            self.rnn = nn.GRU(
+                input_size, hidden_size, batch_first=True, bias=rnn_bias, **kwargs
+            )
         elif rnn in (BasicRNN, BasicRNNCell, RecurrentCell):
-            self.rnn = BasicRNN(input_size, hidden_size, bias=bias, **kwargs)
+            self.rnn = BasicRNN(input_size, hidden_size, bias=rnn_bias, **kwargs)
         elif isinstance(rnn, type) and issubclass(rnn, RecurrentCell):
             try:
-                cell = rnn(input_size, hidden_size, bias=bias, **kwargs)
+                cell = rnn(input_size, hidden_size, bias=rnn_bias, **kwargs)
             except TypeError:
                 cell = rnn(input_size, hidden_size, **kwargs)
             self.rnn = BasicRNN(input_size, hidden_size, cell=cell)

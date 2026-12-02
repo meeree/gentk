@@ -85,7 +85,14 @@ def time_methods(model = 'rnn'):
     plt.show()
 
 
-def test_methods(d = 10000): 
+def benchmark_methods(d = 10000):
+    """Generate the original large trace-estimation error plot.
+
+    This is an interactive benchmark, not a unit test: at its default size it
+    allocates a 10,000 by 10,000 dense matrix and performs hundreds of operator
+    calls.  Keeping ``test_`` in the name made a normal ``pytest`` run take
+    minutes and several gigabytes of memory.
+    """
     from kpflow.trace_estimation import trace_hupp_op
     from kpflow.op_common import MatrixWrapper
     A = np.zeros((d,d))
@@ -113,9 +120,19 @@ def test_methods(d = 10000):
     plt.tight_layout()
     plt.show()
 
+
+def test_hutchpp_operator_smoke():
+    """The operator estimator is exact for this rank-one matrix."""
+    from kpflow.trace_estimation import trace_hupp_op
+    from kpflow.op_common import MatrixWrapper
+
+    matrix = torch.diag(torch.tensor([5.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+    estimate = trace_hupp_op(MatrixWrapper(matrix), nsamp=12)
+    torch.testing.assert_close(estimate, torch.tensor(5.0))
+
 if __name__ == '__main__':
     args = parse_arguments()
     if args.error:
-        test_methods()
+        benchmark_methods()
     if args.time:
         time_methods()

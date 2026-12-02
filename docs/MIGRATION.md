@@ -28,9 +28,12 @@ weights, bulk sweeps, caches, and archives are not migrated. Selected aggregate
 CSV/JSON/NPZ results and final figures may be retained when they make a paper
 result inspectable without rerunning a large campaign.
 
-## Planned migration batches
+## Migration batches
 
-1. Repair and validate the implicit operator core.
+1. **Complete:** repair and validate the implicit operator core. This includes
+   exact causal RNN Green operators, leaky-step analytic Jacobians, exact and
+   fixed-probe tensor partial traces, layerwise causal Green operators, and
+   regression coverage for batched matrix operators.
 2. Import the latest tested core additions from the research tree.
 3. Build four maintained examples: implicit RNN operators, RNN factorization,
    randomized trace metrics, and a layerwise transformer Green operator.
@@ -44,3 +47,7 @@ result inspectable without rerunning a large campaign.
 This file is updated as each batch lands. It is not a claim that historical
 experiments outside the manifest are obsolete; held-out work remains in its
 original tree until it is deliberately reviewed.
+
+The baseline branch accidentally collected a 10,000-by-10,000 interactive
+trace benchmark as a unit test. It remains available as
+`benchmark_methods()` while the bounded smoke test is collected by pytest.

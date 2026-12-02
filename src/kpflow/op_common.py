@@ -1,5 +1,6 @@
 # Defining what an operator is in general. 
 from abc import ABC, abstractmethod
+from itertools import product
 import numpy as np
 import math
 import torch
@@ -173,16 +174,18 @@ class LinearOperator(BaseOperator):
         from .utils.trace_estimation import op_alignment
         return op_alignment(self, op, nsamp = nsamp)
 
-    def solve(self, b, solver, max_iter, **kwargs):
+    def solve(self, b, solver="neumann", max_iter=1000, **kwargs):
         from .utils.inverse_solve import neumann
         solver_lookup = {"neumann": neumann}
         fn = solver_lookup[solver]
-        return fn(self, b, **kwargs)[0]
+        return fn(self, b, max_iter=max_iter, **kwargs)[0]
 
     def inverse(self, solver, solver_kwargs = {}):
         return InverseOperator(self, solver = solver, solver_kwargs = solver_kwargs)
 
-    def svd(self, ncomps, keep_dims = None, compute_vecs = False, tol = 1e-8, grammian = True):
+    def svd(self, ncomps, keep_dims = None, compute_vecs = False, tol = 1e-8,
+            grammian = True, partial_trace_nsamp = 16, partial_trace_seed = 0,
+            exact_partial_trace = False):
         # 1. Form grammian G = W W^*
         # 2. Form G_avg = partial_average(G, keep_dims) if keep_dims not None
         # 3. Use U Sigma^2 U^T = eigsh(G_avg)
@@ -192,7 +195,15 @@ class LinearOperator(BaseOperator):
         if keep_dims is not None:
             keep_dims = (keep_dims,) if isinstance(keep_dims, int) else keep_dims
             trace_dims = tuple([dim for dim in range(len(self.shape_in)) if not (dim in keep_dims or (dim == len(self.shape_in)-1 and -1 in keep_dims))])
-            G_avg = G.partial_avg(trace_dims)
+            if exact_partial_trace:
+                G_avg = G.partial_avg_exact(trace_dims)
+            else:
+                G_avg = G.partial_trace_estimate(
+                    trace_dims,
+                    nsamp=partial_trace_nsamp,
+                    seed=partial_trace_seed,
+                    reduction='mean',
+                )
     
         rescale = (lambda x : x**0.5) if grammian else (lambda x : x) 
         ret = G_avg.eigsh(ncomps, compute_vecs = compute_vecs, tol = tol)
@@ -205,7 +216,9 @@ class LinearOperator(BaseOperator):
     def op_norm(self, grammian = True, keep_dims = None, tol = 1e-8):
         return self.svd(1, grammian = grammian, keep_dims = keep_dims, compute_vecs = False, tol = tol)[0]
 
-    def effdim(self, keep_dims=None, nsamp = 21, ratio = False, grammian = True):
+    def effdim(self, keep_dims=None, nsamp = 21, ratio = False, grammian = True,
+               partial_trace_nsamp = 16, partial_trace_seed = 0,
+               exact_partial_trace = False):
         # Use some trickery: 
         # assuming P is (m, n) and we partial average n,
         # effdim_{m}(P) = m * cos_similarity(P @ P.T, Identity)
@@ -216,7 +229,14 @@ class LinearOperator(BaseOperator):
         trace_dims = tuple([dim for dim in range(len(self.shape_in)) if not (dim in keep_dims or (dim == len(self.shape_in)-1 and -1 in keep_dims))])
 
         G = self.gram() if grammian else self # For some PSD matrices X X^T, why form (X X^T)^2?
-        G_avg = G.partial_trace(trace_dims)
+        if exact_partial_trace:
+            G_avg = G.partial_trace_exact(trace_dims)
+        else:
+            G_avg = G.partial_trace_estimate(
+                trace_dims,
+                nsamp=partial_trace_nsamp,
+                seed=partial_trace_seed,
+            )
 
         m = G_avg.shape_in.numel()
         Id = IdentityOperator(G_avg.shape_in)
@@ -254,19 +274,74 @@ class LinearOperator(BaseOperator):
         return self.tprod(op).like(op_match_shape)
 
     def partial_avg(self, trace_dims):
+        """Contract traced axes against all-ones vectors and average.
+
+        This is retained for backward compatibility. It is *not* the
+        mathematical tensor partial trace; use ``partial_trace_exact`` when
+        diagonal input/output indices must be paired.
+        """
         if trace_dims == (): # Do nothing
             return self
         return PartialTrace(self, trace_dims, reduction = 'mean')
 
+    def ones_average(self, trace_dims):
+        """Explicitly named alias for the legacy all-ones average."""
+        return self.partial_avg(trace_dims)
+
     def partial_trace(self, trace_dims):
+        """Contract traced axes against all-ones vectors and sum.
+
+        Historically this operation was called ``partial_trace`` in KPFlow,
+        but its action is 1^T A 1 on each traced axis. The name is retained
+        for compatibility. Use ``partial_trace_exact`` for tr_axis(A).
+        """
         if trace_dims == (): # Do nothing
             return self
         return PartialTrace(self, trace_dims, reduction = 'sum')
 
+    def ones_contraction(self, trace_dims):
+        """Return the all-ones sandwich over selected tensor axes."""
+        return self.partial_trace(trace_dims)
+
+    def partial_trace_exact(self, trace_dims, reduction = 'sum'):
+        """Return the mathematical tensor partial trace over ``trace_dims``.
+
+        For every traced tensor axis this pairs the corresponding input and
+        output index and sums only diagonal blocks. The implementation is
+        matrix-free, but costs the product of the traced dimensions operator
+        applications, so it is intended for genuinely small axes or exact
+        validation. Use ``partial_trace_estimate`` for very large axes.
+        """
+        if trace_dims == ():
+            return self
+        return ExactPartialTrace(self, trace_dims, reduction=reduction)
+
+    def partial_avg_exact(self, trace_dims):
+        """Exact tensor partial trace divided by traced-axis dimension."""
+        return self.partial_trace_exact(trace_dims, reduction='mean')
+
+    def partial_trace_estimate(self, trace_dims, nsamp=16, seed=0,
+                               reduction='sum'):
+        """Return a fixed-probe Hutchinson tensor-partial-trace estimate.
+
+        Probes are sampled once when the returned operator is created, so its
+        matvec and adjoint remain a consistent linear pair. Cost is ``nsamp``
+        applications rather than the full traced dimension.
+        """
+        if trace_dims == ():
+            return self
+        return StochasticPartialTrace(
+            self,
+            trace_dims,
+            nsamp=nsamp,
+            seed=seed,
+            reduction=reduction,
+        )
+
     def full_matrix(self):
         # Note this functions should only be used when the operator is small enough to compute!
         flat = self.flatten()
-        mat = self.batched_call(torch.eye(flat.shape_in[0], device=self.dev))
+        mat = flat.batched_call(torch.eye(flat.shape_in[0], device=self.dev))
         return mat.reshape(flat.shape_in[0], flat.shape_out[0]).T
 
     def compare(self, op2, nsamp = 21, method = 'rel', atol = 1e-8):
@@ -466,14 +541,14 @@ class MatrixWrapper(LinearOperator): # Just a normal matrix
         return self.mul_fn(self.W.T, q.reshape(self.shape_out.as_tuple())).reshape(self.shape_in.as_tuple())
 
     def batched_call(self, q_batch):
-        batch_dims = self.shape_in.batch_dims(q_batch, self.batch_first)
-        q_nice = self.shape_in.flatten_batch(q_batch, self.batch_first)
-        return self.shape_out.unflatten_batch(self.batched_mul_fn(self.W, q_nice), batch_dims, self.batch_first)
+        q_nice, batch_dims = self.shape_in.flat_batch(q_batch)
+        result = self.batched_mul_fn(self.W, q_nice)
+        return self.shape_out.unflat_batch(result, batch_dims)
 
     def batched_adjoint_call(self, q_batch):
-        batch_dims = self.shape_out.batch_dims(q_batch, self.batch_first)
-        q_nice = self.shape_out.flatten_batch(q_batch, self.batch_first)
-        return self.shape_in.unflatten_batch(self.batched_mul_fn(self.W.T, q_nice), batch_dims, self.batch_first)
+        q_nice, batch_dims = self.shape_out.flat_batch(q_batch)
+        result = self.batched_mul_fn(self.W.T, q_nice)
+        return self.shape_in.unflat_batch(result, batch_dims)
 
     def __str__(self):
         return f"mat({tuple(self.W.shape)})" 
@@ -554,6 +629,12 @@ class NumpyWrapper(LinearOperator):
 
 # Take partial trace or average over certain dimensions of tensor operator.
 class PartialTrace(LinearOperator):
+    """Legacy all-ones contraction over selected tensor axes.
+
+    This maps q -> reduce_axes(A(expand_axes(q))), hence computes 1^T A 1,
+    not a mathematical partial trace. Prefer ``ExactPartialTrace`` when the
+    distinction matters.
+    """
     def __init__(self, op, trace_dims, reduction = 'sum'):
         # Create an operator that takes in inputs that are identical along one or multiple axes. 
         assert (op.shape_in == op.shape_out) # For now I'm not sure how it applies if this is not true.
@@ -582,8 +663,132 @@ class PartialTrace(LinearOperator):
 
     def __str__(self):
         if self.reduction_type == 'mean':
-            return f"mean_{self.trace_dims}({self.op})"
-        return f"tr_{self.trace_dims}({self.op})"
+            return f"ones_mean_{self.trace_dims}({self.op})"
+        return f"ones_sum_{self.trace_dims}({self.op})"
+
+
+class ExactPartialTrace(LinearOperator):
+    """Matrix-free mathematical partial trace of a tensor-shaped operator."""
+
+    def __init__(self, op, trace_dims, reduction='sum'):
+        assert op.shape_in == op.shape_out, "partial trace requires a square operator"
+        assert op.shape_in.is_tensor, "exact partial trace currently requires tensor shapes"
+        if isinstance(trace_dims, int):
+            trace_dims = (trace_dims,)
+        ndim = len(op.shape_in)
+        trace_dims = tuple(sorted({d % ndim for d in trace_dims}))
+        assert trace_dims, "at least one trace dimension is required"
+        assert reduction in ('sum', 'mean')
+
+        full_shape = op.shape_in.as_tuple()
+        reduced_shape = tuple(
+            1 if d in trace_dims else n for d, n in enumerate(full_shape)
+        )
+        super().__init__(reduced_shape, reduced_shape, op.dev, op.self_adjoint)
+        self.op = op
+        self.trace_dims = trace_dims
+        self.full_shape = full_shape
+        self.reduction_type = reduction
+        self.normalizer = (
+            prod(full_shape[d] for d in trace_dims) if reduction == 'mean' else 1
+        )
+        self.trace_indices = tuple(
+            product(*(range(full_shape[d]) for d in trace_dims))
+        )
+
+    def _paired_contraction(self, q, apply):
+        q_full = q.expand(self.full_shape)
+        result = torch.zeros(
+            self.shape_out.as_tuple(), device=q.device, dtype=q.dtype
+        )
+        for values in self.trace_indices:
+            selector = [slice(None)] * len(self.full_shape)
+            mask = torch.ones(self.full_shape, device=q.device, dtype=torch.bool)
+            for dim, value in zip(self.trace_dims, values):
+                selector[dim] = value
+                axis_mask = (
+                    torch.arange(self.full_shape[dim], device=q.device) == value
+                )
+                view = [1] * len(self.full_shape)
+                view[dim] = self.full_shape[dim]
+                mask = mask & axis_mask.reshape(view)
+            block = apply(q_full * mask)[tuple(selector)]
+            result = result + block.reshape(self.shape_out.as_tuple())
+        return result / self.normalizer
+
+    def _matvec(self, q):
+        return self._paired_contraction(q, self.op)
+
+    def _rmatvec(self, q):
+        return self._paired_contraction(q, self.op.adjoint_call)
+
+    def __str__(self):
+        prefix = (
+            'partial_mean' if self.reduction_type == 'mean' else 'partial_trace'
+        )
+        return f"{prefix}_{self.trace_dims}({self.op})"
+
+
+class StochasticPartialTrace(LinearOperator):
+    """Fixed-probe Hutchinson estimator for a tensor partial trace."""
+
+    def __init__(self, op, trace_dims, nsamp=16, seed=0, reduction='sum'):
+        assert op.shape_in == op.shape_out, "partial trace requires a square operator"
+        assert op.shape_in.is_tensor, "stochastic partial trace currently requires tensor shapes"
+        if isinstance(trace_dims, int):
+            trace_dims = (trace_dims,)
+        ndim = len(op.shape_in)
+        trace_dims = tuple(sorted({d % ndim for d in trace_dims}))
+        assert trace_dims and nsamp > 0
+        assert reduction in ('sum', 'mean')
+        full_shape = op.shape_in.as_tuple()
+        reduced_shape = tuple(
+            1 if d in trace_dims else n for d, n in enumerate(full_shape)
+        )
+        super().__init__(reduced_shape, reduced_shape, op.dev, op.self_adjoint)
+        self.op = op
+        self.trace_dims = trace_dims
+        self.full_shape = full_shape
+        self.reduction_type = reduction
+        self.normalizer = (
+            prod(full_shape[d] for d in trace_dims) if reduction == 'mean' else 1
+        )
+        probe_shape = (int(nsamp),) + tuple(
+            full_shape[d] if d in trace_dims else 1 for d in range(ndim)
+        )
+        generator = torch.Generator(device='cpu')
+        generator.manual_seed(int(seed))
+        self.probes = (
+            torch.randint(0, 2, probe_shape, generator=generator, dtype=torch.float32)
+            * 2
+            - 1
+        ).to(op.dev)
+
+    def _estimate(self, q, apply):
+        total = torch.zeros(
+            self.shape_out.as_tuple(), device=q.device, dtype=q.dtype
+        )
+        q_full = q.expand(self.full_shape)
+        dims = self.trace_dims
+        for probe in self.probes:
+            z = probe.to(dtype=q.dtype).expand(self.full_shape)
+            y = apply(q_full * z)
+            total = total + (y * z).sum(dims, keepdim=True)
+        return total / (len(self.probes) * self.normalizer)
+
+    def _matvec(self, q):
+        return self._estimate(q, self.op)
+
+    def _rmatvec(self, q):
+        return self._estimate(q, self.op.adjoint_call)
+
+    def __str__(self):
+        prefix = (
+            'partial_mean_est'
+            if self.reduction_type == 'mean'
+            else 'partial_trace_est'
+        )
+        return f"{prefix}_{self.trace_dims}[{len(self.probes)}]({self.op})"
 
 class AffineTransformedOperator(LinearOperator):
     def __init__(self, op, scale = 1., shift = 0.):
@@ -699,10 +904,11 @@ class ReversedOutputOperator(LinearOperator):
 # In bra-ket notation it is |y><x|
 class Projector(LinearOperator):
     def __init__(self, x, y = None):
-        self_adjoint = (x == y) 
         if y is None:
             self_adjoint = True
             y = x # x x^T grammian default if no y provided.
+        else:
+            self_adjoint = torch.equal(x, y)
 
         super().__init__(x.shape, y.shape, dev = x.device, self_adjoint = self_adjoint)
         self.x, self.y = x, y

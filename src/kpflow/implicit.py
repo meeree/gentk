@@ -66,7 +66,7 @@ class GlobalConstraint(GeneralOperator):
         primals = self._primals(primals)
         theta_jac = self.param_jac(primals)
         prop = self.propagator(primals, solver=solver)
-        return prop @ theta_jac @ theta_jac.T @ prop.T
+        return (prop @ theta_jac).gram()
 
     # State-space Fisher information.
     def fim(self, primals=None, solver="neumann"):
