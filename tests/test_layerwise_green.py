@@ -1,6 +1,6 @@
 import torch
 
-from kpflow.layerwise_green import (
+from gentk.layerwise_green import (
     LayerwiseConstraintJacobian,
     LayerwiseGreenOperator,
     LinearizedLayer,

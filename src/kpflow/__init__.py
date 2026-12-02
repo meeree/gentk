@@ -1,33 +1,32 @@
-"""Matrix-free operators for the Global empirical Neural Tangent Kernel.
+"""Compatibility imports for projects written against the old ``kpflow`` name.
 
-The historical import namespace remains ``kpflow`` during the implicit-form
-migration. Maintained public objects are re-exported here; internal research
-code should import concrete submodules when it needs experimental APIs.
+All implementations live in :mod:`gentk`. This module contains aliases only.
 """
 
-from .implicit import GlobalConstraint, WeightBasedOutputModel
-from .layerwise_green import (
-    LayerwiseConstraintJacobian,
-    LayerwiseGreenOperator,
-    LinearizedLayer,
-)
-from .op_common import (
-    GeneralOperator,
-    IdentityOperator,
-    JacobianOperator,
-    LinearOperator,
-    MatrixWrapper,
+import importlib
+import sys
+
+import gentk as _gentk
+from gentk import *  # noqa: F401,F403
+
+__version__ = _gentk.__version__
+__all__ = list(_gentk.__all__)
+
+_SUBMODULES = (
+    "architecture",
+    "implicit",
+    "layerwise_green",
+    "op_common",
+    "pytree_shape",
+    "trace_estimation",
+    "utils",
+    "utils.inverse_solve",
 )
 
-__all__ = [
-    "GeneralOperator",
-    "GlobalConstraint",
-    "IdentityOperator",
-    "JacobianOperator",
-    "LayerwiseConstraintJacobian",
-    "LayerwiseGreenOperator",
-    "LinearOperator",
-    "LinearizedLayer",
-    "MatrixWrapper",
-    "WeightBasedOutputModel",
-]
+for _name in _SUBMODULES:
+    _module = importlib.import_module(f"gentk.{_name}")
+    sys.modules[f"{__name__}.{_name}"] = _module
+    if "." not in _name:
+        globals()[_name] = _module
+
+del _module, _name

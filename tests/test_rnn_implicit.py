@@ -1,7 +1,7 @@
 import torch
 
-from kpflow.architecture import BasicRNN, BasicRNNCell, Model
-from kpflow.layerwise_green import validate_operator_adjoint
+from gentk.architecture import BasicRNN, BasicRNNCell, Model
+from gentk.layerwise_green import validate_operator_adjoint
 
 
 def _problem(dt=0.3):
@@ -84,3 +84,24 @@ def test_equal_input_and_hidden_sizes_do_not_swap_recurrence_arguments():
     expected = torch.stack(expected, dim=1)
 
     torch.testing.assert_close(rollout, expected)
+
+
+def test_time_major_rnn_builds_a_valid_canonical_implicit_constraint():
+    torch.manual_seed(27)
+    rnn = BasicRNN(2, 3, batch_first=False, dt=0.4)
+    x = torch.randn(5, 2, 2)
+    hidden, _ = rnn(x)
+
+    constraint = rnn.to_implicit(x, h=hidden, jacobians="analytic")
+    implicit_hidden, _, implicit_x = constraint.example_tuple_inp
+
+    assert implicit_hidden.shape == (2, 5, 3)
+    assert implicit_x.shape == (2, 5, 2)
+    torch.testing.assert_close(implicit_hidden, hidden.swapaxes(0, 1))
+    torch.testing.assert_close(implicit_x, x.swapaxes(0, 1))
+    torch.testing.assert_close(
+        constraint(constraint.example_tuple_inp),
+        torch.zeros_like(implicit_hidden),
+        rtol=1e-5,
+        atol=1e-6,
+    )

@@ -34,15 +34,23 @@ result inspectable without rerunning a large campaign.
    exact causal RNN Green operators, leaky-step analytic Jacobians, exact and
    fixed-probe tensor partial traces, layerwise causal Green operators, and
    regression coverage for batched matrix operators.
-2. Import the latest tested core additions from the research tree.
-3. Build four maintained examples: implicit RNN operators, RNN factorization,
+2. **Complete, selectively:** import tested core additions only; research-only
+   utilities and unsupported estimator variants stay outside the package.
+3. **Complete:** build four maintained examples: implicit RNN operators, RNN factorization,
    randomized trace metrics, and a layerwise transformer Green operator.
-4. Curate paper-facing notebooks, including the corrected Green-routing and
-   optional Pythia analyses.
-5. Import paper-linked research projects with source-only manifests.
-6. Port retained historical scripts away from deleted pre-implicit modules.
-7. Run unit tests, example smoke tests, notebook static checks, and a final
-   size/provenance audit.
+4. **Complete for the maintained set:** curate five paper-facing notebooks,
+   including a compact saved-results Pythia analysis.
+5. **Complete as manifests:** index paper-linked and active research without
+   bulk-copying overlapping code, checkpoints, or model caches.
+6. **Deliberately bounded:** preserve old paper scripts under `legacy/` rather
+   than mechanically porting every obsolete variant. Maintained replacements
+   use the implicit API; a legacy experiment is ported only when promoted.
+7. **Complete:** run unit tests, example smoke tests, notebook execution checks,
+   and a size/provenance audit.
+8. **Release gate:** run an exact and near-duplicate source audit. Maintained examples must call
+   core APIs rather than carrying private operator, estimator, or model-adapter
+   implementations. Any intentionally retained duplication must be confined to
+   clearly labeled historical snapshots.
 
 This file is updated as each batch lands. It is not a claim that historical
 experiments outside the manifest are obsolete; held-out work remains in its
@@ -51,3 +59,21 @@ original tree until it is deliberately reviewed.
 The baseline branch accidentally collected a 10,000-by-10,000 interactive
 trace benchmark as a unit test. It remains available as
 `benchmark_methods()` while the bounded smoke test is collected by pytest.
+
+PyTree shapes and implicit parameter dictionaries were already supported by
+`ShapeSpec`. Operator views now use that same abstraction for structured and
+batched flatten/unflatten; no parallel PyTree system was introduced. Focused
+tests cover nested trees, leading batch dimensions, Jacobians, adjoints, and
+dense materialization of a small flattened tree operator.
+
+## Minimal-core TODO
+
+The no-duplicate requirement is release-blocking. The live checklist and audit
+evidence are in [`STYLE_AUDIT.md`](STYLE_AUDIT.md). In particular:
+
+- `src/gentk/` is the only implementation owner;
+- `src/kpflow/` remains a compatibility facade, never a fork;
+- presentation notebooks and examples call core code instead of embedding it;
+- unsupported paper variants stay in labeled legacy research snapshots;
+- every promotion from research starts with a shared core boundary, not a
+  copied helper.

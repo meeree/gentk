@@ -1,6 +1,6 @@
 import torch
 
-from kpflow.op_common import MatrixWrapper, Projector
+from gentk.op_common import MatrixWrapper, Projector
 
 
 def test_exact_partial_trace_of_rank_one_tensor_operator():

@@ -1,10 +1,5 @@
-matplotlib
-neurogym
-numpy
-pandas
-scikit_learn
-scipy
-setuptools
-setuptools
-torch
-tqdm
+# Core runtime requirements. Optional example, notebook, and research
+# dependencies are declared as extras in pyproject.toml.
+numpy>=1.21
+scipy>=1.8
+torch>=2.0
