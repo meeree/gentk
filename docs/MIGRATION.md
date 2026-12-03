@@ -9,7 +9,8 @@ working trees untouched.
 - Upstream: `https://github.com/meeree/gentk.git`
 - Base branch: `implicitform`
 - Base commit: `64649b0705bf5b842ad4bc25c6fbf2769ee8b8e9`
-- Integration branch: `integration/implicit-clean`
+- Integration branch: `research/paper-reproduction` (branched from
+  `integration/implicit-clean`)
 - Cosmetic GeNTK title commit applied from upstream `main`: `f3798fc`
 
 ## Repository boundaries
@@ -17,16 +18,17 @@ working trees untouched.
 - `examples/` contains small, maintained, runnable demonstrations of the
   supported API.
 - `notebook_examples/` contains presentation-oriented notebooks that can run
-  with modest resources or consume small checked-in aggregate results.
+  with modest resources. The Pythia notebook consumes an explicitly configured
+  external aggregate-results directory.
 - `research/` contains paper reproductions and active research projects. These
   may require optional dependencies, external data, GPUs, or long campaigns.
 - `docs/provenance/` records where imported material came from and what was
   intentionally omitted.
 
 Generated checkpoints, tracker directories, downloaded datasets, model
-weights, bulk sweeps, caches, and archives are not migrated. Selected aggregate
-CSV/JSON/NPZ results and final figures may be retained when they make a paper
-result inspectable without rerunning a large campaign.
+weights, bulk sweeps, caches, archives, aggregate result tables, and final
+figures are not migrated. Reproduction packages document external inputs and
+write only to an explicit output directory.
 
 ## Migration batches
 
@@ -38,23 +40,31 @@ result inspectable without rerunning a large campaign.
    utilities and unsupported estimator variants stay outside the package.
 3. **Complete:** build four maintained examples: implicit RNN operators, RNN factorization,
    randomized trace metrics, and a layerwise transformer Green operator.
-4. **Complete for the maintained set:** curate five paper-facing notebooks,
-   including a compact saved-results Pythia analysis.
-5. **Complete as manifests:** index paper-linked and active research without
-   bulk-copying overlapping code, checkpoints, or model caches.
-6. **Deliberately bounded:** preserve old paper scripts under `legacy/` rather
-   than mechanically porting every obsolete variant. Maintained replacements
-   use the implicit API; a legacy experiment is ported only when promoted.
-7. **Complete:** run unit tests, example smoke tests, notebook execution checks,
-   and a size/provenance audit.
-8. **Release gate:** run an exact and near-duplicate source audit. Maintained examples must call
-   core APIs rather than carrying private operator, estimator, or model-adapter
-   implementations. Any intentionally retained duplication must be confined to
-   clearly labeled historical snapshots.
+4. **Complete for the maintained set:** curate four self-contained notebooks
+   plus one external-results Pythia analysis.
+5. **Complete for recoverable source:** consolidate four paper lineages into
+   source-only runners with complete figure maps, paper-scale guardrails, and
+   explicit provenance blockers. Direct raw generation now covers trace
+   Figures 4--6, bifurcation Figures 1/2/3/5/7, TMLR Figures 6/7/11/12/13,
+   and the TMLR Figure-5 archive lineage in addition to the KPFlow numerical
+   routes. Missing or contradictory historical source is labeled blocked
+   rather than reconstructed by guesswork.
+6. **Complete:** remove copied legacy trees and generated artifacts after
+   recording their external/Git provenance. A historical experiment is ported
+   only when promoted into a tested maintained runner.
+7. **Complete:** the final tree passes 109 tests, all four registry/dry-run
+   checks, representative numerical smoke runs, five notebook executions from
+   a fresh wheel target, wheel-content inspection, and artifact/size audits.
+8. **Complete:** exact-file, AST-body, and notebook-cell scans found no
+   unexplained maintained algorithm clone. Maintained examples and paper
+   runners call shared APIs rather than carrying private operator, estimator,
+   model-adapter, campaign-I/O, or rank-reduction implementations.
 
-This file is updated as each batch lands. It is not a claim that historical
-experiments outside the manifest are obsolete; held-out work remains in its
-original tree until it is deliberately reviewed.
+This file is updated as each batch lands. It is not a claim that every paper
+figure is reproducible: each figure map distinguishes a raw generator, a
+frozen-input renderer, a structural smoke reconstruction, an editorial asset,
+or a provenance blocker. Historical experiments outside the manifest remain
+in their original tree until deliberately reviewed.
 
 The baseline branch accidentally collected a 10,000-by-10,000 interactive
 trace benchmark as a unit test. It remains available as
@@ -74,6 +84,6 @@ evidence are in [`STYLE_AUDIT.md`](STYLE_AUDIT.md). In particular:
 - `src/gentk/` is the only implementation owner;
 - `src/kpflow/` remains a compatibility facade, never a fork;
 - presentation notebooks and examples call core code instead of embedding it;
-- unsupported paper variants stay in labeled legacy research snapshots;
+- unsupported paper variants remain in external provenance, not copied trees;
 - every promotion from research starts with a shared core boundary, not a
   copied helper.

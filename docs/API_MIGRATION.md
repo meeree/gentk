@@ -1,7 +1,8 @@
 # Pre-implicit to implicit API map
 
-Maintained examples use the implicit constraint API. Historical paper scripts
-under `research/**/legacy` are preserved rather than mechanically rewritten.
+Maintained examples and paper runners use the implicit constraint API.
+Historical scripts remain recoverable from Git and the untouched source
+checkouts; they are not vendored into this source-only branch.
 
 ```python
 F = model.to_implicit(x, h=hidden, jacobians="analytic")
@@ -50,6 +51,6 @@ replacement: use `greens()` for the linearized response and keep any nonlinear
 forced-response experiment explicitly named and research-local.
 
 Do not silently replace stock `torch.nn.RNN` or `torch.nn.GRU` checkpoints with
-`BasicRNN`; their transition equations differ. A future stock-cell adapter
-should define one `GlobalConstraint` around `functional_call` and be shared by
-all experiments rather than copied into notebooks.
+`BasicRNN`; their transition equations differ. The paper runners share the
+single stock-cell bridge in `research._shared`, which defines one
+`GlobalConstraint` around `functional_call`. Notebooks must not copy it.

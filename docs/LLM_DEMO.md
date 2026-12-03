@@ -3,7 +3,10 @@
 ## Best clean demo
 
 Use `notebook_examples/pythia_ntk_effective_rank.ipynb` first. It is small,
-CPU-only, and reconstructs two clear figures from checked-in aggregate tables:
+CPU-only, and reconstructs two clear figures from external aggregate tables.
+Set `GENTK_PYTHIA_RESULTS` to the directory containing `summary.csv` and
+`width_sweep/summary.csv` (the current workstation default is documented in
+the notebook):
 
 - hidden-state NTK effective rank at initialization versus after training from
   Pythia-14M through 1B;

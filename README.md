@@ -6,8 +6,10 @@ implicit constraints, then exposes their state Jacobian, parameter Jacobian,
 Green operator, and resulting kernel without materializing the full matrices.
 
 This branch is the clean migration line based on upstream `implicitform`.
-Historical experiments are preserved under `research/`; the root `examples/`
-and `notebook_examples/` directories are reserved for small maintained demos.
+Consolidated paper runners and provenance maps live under `research/`; copied
+legacy trees and generated artifacts remain external or recoverable from Git.
+The root `examples/` and `notebook_examples/` directories are reserved for
+small maintained demos.
 See [the migration record](docs/MIGRATION.md) for the exact base commit and
 scope.
 
@@ -50,12 +52,11 @@ The sign convention is important: `DthetaF` differentiates the residual
   implementation.
 - `examples/`: deterministic CPU demos of supported APIs.
 - `notebook_examples/`: presentation-oriented, bounded notebooks.
-- `research/papers/`: publication-linked reproduction code and frozen
-  provenance.
+- `research/papers/`: publication-linked reproduction code and source maps.
 - `research/language_models/`: optional Pythia/LLM analysis with explicit
   resource tiers.
 - `research/bifurcation_gentk/`: active bifurcation and fissure research.
-- `research/credit_assignment/`: preserved TBTT/Duhamel work.
+- `research/credit_assignment/`: TBTT/Duhamel provenance and holdout status.
 - `docs/provenance/`: import sources, exclusions, and size decisions.
 
 Research projects may require optional dependencies, pretrained model
@@ -78,7 +79,8 @@ campaigns are separately labeled in their research READMEs.
 - [Global empirical Neural Tangent Kernel / TMLR](https://openreview.net/forum?id=tPjNd8S8eb)
 - [Operator perspective on recurrent learning](https://arxiv.org/abs/2507.06381)
 - [Randomized numerical linear algebra for NTK metrics](https://arxiv.org/abs/2511.10796)
+- [Center-manifold reduction of learning at bifurcations](https://arxiv.org/abs/2605.12763)
 
-The original paper scripts are retained as scientific source material. Several
-predate the implicit API and are deliberately labeled `legacy` rather than
-presented as runnable quickstarts.
+Original paper scripts remain scientific source material in Git and the
+untouched source checkouts. Only consolidated, tested clients of the implicit
+API are carried in this branch.

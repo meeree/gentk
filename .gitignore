@@ -25,6 +25,21 @@ wandb/
 **/runs/
 **/run/
 
+# Reproduction entrypoints write all generated material below these roots.
+# Source, manifests, and tiny hand-authored fixtures live outside them.
+research/**/artifacts/
+research/**/outputs/
+research/**/generated/
+/artifacts/
+/outputs/
+/generated/
+research/**/*.csv
+research/**/*.jsonl
+research/**/*.npy
+research/**/*.npz
+research/**/*.pdf
+research/**/*.png
+
 # Large model and archive formats. Small reproducibility fixtures should use
 # documented CSV/JSON/NPZ files and be explicitly force-added when justified.
 *.pt

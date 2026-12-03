@@ -19,12 +19,12 @@ NTK. [`RESULTS.md`](RESULTS.md) and
 story. [`RESULT_DATA.md`](RESULT_DATA.md) inventories every result file that was
 intentionally left in the original tree.
 
-For a clean, no-model demonstration, use
+For a clean, no-model demonstration on this workstation, use
 [`../../../notebook_examples/pythia_ntk_effective_rank.ipynb`](../../../notebook_examples/pythia_ntk_effective_rank.ipynb).
-It reads the distilled
-[`data/checkpoint_summary.csv`](data/checkpoint_summary.csv) and
-[`data/width_summary.csv`](data/width_summary.csv); it does not import the
-historical adapter or download Transformers checkpoints.
+It reads `summary.csv` and `width_sweep/summary.csv` from the external result
+root above; set `GENTK_PYTHIA_RESULTS` when that root is elsewhere. It does not
+import the historical adapter or download Transformers checkpoints, and no
+result table is duplicated in this repository.
 
 ## Why there is no copied runner here
 
@@ -58,8 +58,8 @@ These tiers describe the historical project, not commands supported by this
 manifest directory.
 
 - **Tier 0 — clean notebook:** run the employer-facing notebook against the two
-  compact CSVs in this directory. No PyTorch model or historical checkout is
-  loaded.
+  compact CSVs in the external result root. No PyTorch model or historical
+  checkout is loaded.
 - **Tier 1 — plot only:** run the original `run.py --plot-only` against the
   external `summary.csv`. This needs pandas and matplotlib but no Transformers
   download.

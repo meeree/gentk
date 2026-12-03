@@ -1,10 +1,9 @@
 # Completed-result inventory
 
-Audit date: 2026-12-02. Two compact text tables were retained as exact copies:
-`summary.csv` became [`data/checkpoint_summary.csv`](data/checkpoint_summary.csv)
-and `width_sweep/summary.csv` became
-[`data/width_summary.csv`](data/width_summary.csv). Their hashes below match the
-clean copies. Every other file in this inventory remains external.
+Audit date: 2026-12-02. All result files remain external, including the compact
+`summary.csv` and `width_sweep/summary.csv` tables. Their hashes below identify
+the inputs used by the employer-facing notebook; no generated table is copied
+into this source-only branch.
 
 External root:
 `/home/ws3/Desktop/james/RNN-Learning-Theory/data/pythia_ntk_effective_rank`

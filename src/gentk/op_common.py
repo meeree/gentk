@@ -190,7 +190,6 @@ class LinearOperator(BaseOperator):
     ##############################
 
     # shape_out -> shape_in
-    @torch.no_grad
     def adjoint_call(self, q):
         self._debug('rmatvec, input shape = ', _safe_shape(q), 'operator.T shape = ', self.shape_out, '->', self.shape_in) # nop unless debug set (so no slowdown at all)
         return self._call_with_shapes(self._rmatvec, q, self.shape_out, self.shape_in)
@@ -489,10 +488,30 @@ class LinearOperator(BaseOperator):
         return ReversedOutputOperator(self)
 
 class JacobianOperator(LinearOperator):
-    def __init__(self, f, primals, argnums=0, names=None, **kwargs):
+    """Matrix-free derivative with optional higher-order graph tracking.
+
+    The default caches linearized transforms for repeated fast actions.
+    ``differentiable=True`` rebuilds JVP/VJP transforms on every action so
+    losses involving the Jacobian remain connected to live primals.
+    """
+
+    def __init__(
+        self,
+        f,
+        primals,
+        argnums=0,
+        names=None,
+        differentiable=False,
+        **kwargs,
+    ):
         self.f = f
         self.primals = primals
         self.argnums = argnums
+        self.differentiable = bool(differentiable)
+        if self.differentiable:
+            # Nested higher-order transforms are safer as explicit fresh
+            # actions than under a vmap over transform construction.
+            self._vmap = False
 
         active = primals[argnums]
 
@@ -517,16 +536,25 @@ class JacobianOperator(LinearOperator):
         super().__init__(shape_in, shape_out, **kwargs)
 
     def _matvec(self, v):
+        if self.differentiable:
+            return torch.func.jvp(
+                self.partial_f, (self.active,), (v,)
+            )[1]
         if self.pushforward is None:
             _, self.pushforward = torch.func.linearize(self.partial_f, self.active)
         return self.pushforward(v)
 
     def _rmatvec(self, w):
+        if self.differentiable:
+            _, pullback = torch.func.vjp(self.partial_f, self.active)
+            return pullback(w)[0]
         if self.pullback is None:
             _, self.pullback = torch.func.vjp(self.partial_f, self.active)
         return self.pullback(w)[0]
 
     def batched_call(self, q_batch, randomness="different"):
+        if self.differentiable:
+            return super().batched_call(q_batch, randomness=randomness)
         # Initializing transforms inside vmap mutates this operator mid-call.
         # Build the cached transform once before entering the mapped region.
         if self.pushforward is None:
@@ -536,6 +564,10 @@ class JacobianOperator(LinearOperator):
         return super().batched_call(q_batch, randomness=randomness)
 
     def batched_adjoint_call(self, q_batch, randomness="different"):
+        if self.differentiable:
+            return super().batched_adjoint_call(
+                q_batch, randomness=randomness
+            )
         if self.pullback is None:
             _, self.pullback = torch.func.vjp(self.partial_f, self.active)
         return super().batched_adjoint_call(q_batch, randomness=randomness)

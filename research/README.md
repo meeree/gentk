@@ -16,11 +16,17 @@ moved only inside this clean integration clone.
 
 ## Current divisions
 
-- `papers/tmlr_gentk/`: original GeNTK paper lineage, currently legacy API.
-- `papers/trace_estimation_iclr/`: randomized trace-estimation lineage.
-- `language_models/`: Pythia/LLM analyses and small result indexes.
-- `bifurcation_gentk/`: cleaned bifurcation descendants and active fissure work.
-- `credit_assignment/`: TBTT, Duhamel, and truncated-credit experiments.
+- [`PAPER_REPRODUCTION.md`](PAPER_REPRODUCTION.md): master status, chronology,
+  commands, and scientific blockers for all four papers.
+- `papers/kpflow_operator/`: 2025 KPFlow operator/dynamic-collapse paper.
+- `papers/trace_estimation_iclr/`: randomized trace-estimation paper.
+- `papers/tmlr_gentk/`: Global empirical NTK / TMLR paper.
+- `bifurcation_gentk/center_manifold_2605_12763/`: bifurcation paper.
+- `language_models/`, `green_routing/`, `credit_assignment/`, and
+  `feedback_alignment/`: active or later work, kept separate from paper
+  reproduction unless a paper figure map says otherwise.
 
-Green routing, Fashion-MNIST distillation, generative modes, and paired motifs
-remain external until a compact source/fixture boundary is established.
+No generated datasets, model checkpoints, result arrays, or rendered figures
+belong in this tree. Large source artifacts remain at their documented
+external locations under `/home/ws3/Desktop/james` and are never modified by
+this integration branch.
