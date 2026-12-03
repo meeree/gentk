@@ -939,7 +939,7 @@ def reproduce_figure5(root: Path, output_dir: Path) -> List[Path]:
             "rank 1": _numeric_csv(base / "rank_1/training_log.csv"),
             "rank 3": _numeric_csv(base / "rank_3/training_log.csv"),
         }
-        source_mode = "hash-audited frozen run"
+        source_mode = "frozen external run"
     common_end = int(min(history["step"][-1] for history in histories.values()))
     display_start = 100 if common_end >= 100 else 0
     colors = {"SGD": "#252525", "rank 1": "#7651A1", "rank 3": "#218C74"}

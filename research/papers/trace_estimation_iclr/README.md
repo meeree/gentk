@@ -59,6 +59,11 @@ finishes. `--allow-unsharded-paper` exists as an explicit expert override for
 a deliberately monolithic run. Dry runs never create the output directory and
 do not require the confirmation flag.
 
+Figures 1, 2, 4, and 7 currently emit per-run JSON only. There is no maintained
+shard merger, median/IQR or timing-summary finalizer, or paper-panel renderer
+for those campaigns yet. They validate the numerical route but do not by
+themselves reproduce the published figures.
+
 Figure 4 can either consume the archived checkpoint pair or regenerate it
 directly from an existing raw IDX cache. Regeneration never downloads MNIST;
 it writes resumable epoch state and the initial/final checkpoints only below
@@ -140,7 +145,9 @@ python -m research.papers.trace_estimation_iclr.reproduce \
 Run every shard before finalizing. The raw loader requires standard
 60,000/10,000 IDX splits and never downloads. Selected depth-1/depth-2
 teachers are hash-gated; replacements are a distinct research lineage, not
-silent substitutes. Manifests bind dataset content and numerical backend.
+silent substitutes. This package does not yet contain a trainer or artifact
+download for those exact teachers. Manifests bind dataset content and the
+numerical backend.
 Finalization accepts all 267 arms and writes the exact 33/15/324 schemas.
 
 ## What is maintained versus historical

@@ -7,7 +7,8 @@ Green operator, and resulting kernel without materializing the full matrices.
 
 This branch is the clean migration line based on upstream `implicitform`.
 Consolidated paper runners and provenance maps live under `research/`; copied
-legacy trees and generated artifacts remain external or recoverable from Git.
+legacy trees and bulk generated artifacts remain external or recoverable from
+Git. A small, status-labeled preview is promoted under `figures/`.
 The root `examples/` and `notebook_examples/` directories are reserved for
 small maintained demos.
 See [the migration record](docs/MIGRATION.md) for the exact base commit and
@@ -52,6 +53,8 @@ The sign convention is important: `DthetaF` differentiates the residual
   implementation.
 - `examples/`: deterministic CPU demos of supported APIs.
 - `notebook_examples/`: presentation-oriented, bounded notebooks.
+- [`figures/`](figures/README.md): an approximately 1.1 MB curated gallery
+  with explicit paper-derived, saved-results, and smoke-scale labels.
 - `research/papers/`: publication-linked reproduction code and source maps.
 - `research/language_models/`: optional Pythia/LLM analysis with explicit
   resource tiers.

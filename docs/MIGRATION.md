@@ -27,8 +27,10 @@ working trees untouched.
 
 Generated checkpoints, tracker directories, downloaded datasets, model
 weights, bulk sweeps, caches, archives, aggregate result tables, and final
-figures are not migrated. Reproduction packages document external inputs and
-write only to an explicit output directory.
+figure trees are not migrated into research packages. Reproduction runners
+write only to an explicit output directory. The root `figures/` gallery is a
+small reviewed exception containing one format for each selected preview and
+no source data.
 
 ## Migration batches
 
@@ -76,7 +78,7 @@ batched flatten/unflatten; no parallel PyTree system was introduced. Focused
 tests cover nested trees, leading batch dimensions, Jacobians, adjoints, and
 dense materialization of a small flattened tree operator.
 
-## Minimal-core TODO
+## Minimal-core release gate
 
 The no-duplicate requirement is release-blocking. The live checklist and audit
 evidence are in [`STYLE_AUDIT.md`](STYLE_AUDIT.md). In particular:

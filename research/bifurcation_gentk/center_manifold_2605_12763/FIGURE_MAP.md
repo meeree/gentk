@@ -11,11 +11,11 @@ content in clean layouts.
 
 | Paper item | Frozen paper asset (bytes) | Canonical numerical source | Package status |
 |---|---:|---|---|
-| Figure 1 | `paper_summary_merged_v8.pdf` (2,010,867) | `bif_ntk/main/tasks/rnn_fixed_point_bifurcation_demo_nd_bias_sgd_snapshots.py` plus v7 compositor | Raw v7 numerical generator and frozen-input renderer maintained; manual v8 unavailable |
+| Figure 1 | `paper_summary_merged_v8.pdf` (2,010,867) | `bif_ntk/main/tasks/rnn_fixed_point_bifurcation_demo_nd_bias_sgd_snapshots.py` plus v7 compositor | Partial raw-v7 reconstruction; restricted-GeNTK and editorial panels omitted; manual v8 unavailable |
 | Figure 2 | `bifurcation_dmu_alpha_summary_T25_highres_gray.pdf` (6,326,183) | `bif_ntk/pitchfork/bifurcation_dg_h_summary_highres.py` | Maintained in `normal_forms.py` |
 | Table 1 | TeX lines 206--233 | Analytic normal forms | Maintained as `corrected` Figure-2 mode |
 | Figure 3 | `dense_coupled_five_paper.pdf` (426,523) | `dense_coupled_five_spectra.py` and `dense_coupled_five_validation.py` | Maintained jointly in `dense_validation.py` |
-| Figure 4 | `interference_main_fig.pdf` (332,148) | `paired_motifs/make_behemoth_figure1.py` | External-input source reconstruction in final panel order |
+| Figure 4 | `interference_main_fig.pdf` (332,148) | `paired_motifs/make_behemoth_figure1.py` | Blocked: maintained panels F/G plot different quantities from the manuscript caption |
 | Figure 5 | `paper_true_residual_natgrad_one_panel.pdf` (22,012) | paired-motif true-residual natural-gradient runner and plotter | Raw common-horizon generator plus frozen-input renderer |
 | Figure 6 | `memorypro_bifurcation_gentk_overlay.pdf` (2,150,756) | flexible-multitask analysis/continuation scripts | Separate-axis paper audit plus post-paper corrected lineage |
 | Figure 7 | `dense_coupled_five_main.pdf` (88,983) | same dense-coupled pair as Figure 3 | Maintained jointly in `dense_validation.py` |
@@ -95,8 +95,11 @@ python -m research.bifurcation_gentk.center_manifold_2605_12763.reproduce \
   --confirm-paper-scale --output-dir /scratch/cmrl-figure1-regenerated
 ```
 
-This is the last reproducible numerical lineage, not the unavailable manual
-v8 composition and not a claim of pixel identity.
+This is a partial reconstruction of the last reproducible numerical lineage,
+not the unavailable manual v8 composition and not a claim of pixel identity.
+The v7 compositor also computed a restricted-GeNTK curve that the maintained
+renderer does not currently emit; the official editorial schematic/theorem
+panels are likewise absent.
 
 ## Figure 2 and Table 1: normal-form amplification
 
@@ -248,7 +251,13 @@ and `load_checkpoint_chain`.
 
 `external_figures.py` additionally validates all three history logs and their
 resume contexts before joining them, then validates the five checkpoints
-above. It emits all seven raw panels directly in the paper's final order:
+above. Its layout follows the paper's final order, but two plotted quantities
+do not follow the official caption: panel F uses
+`field_top{1,2}_energy_fraction` rather than hidden-state variance, and panel G
+uses `exact_rate_{fp,orbit}` rather than the rank-one CMRL prediction. The
+historical analysis tables contain the distinct `latent_top*` and `rank1_rate_*`
+fields. Until those fields are plotted or the panels are explicitly relabeled,
+the command below is an audit reconstruction rather than a paper reproduction:
 
 ```bash
 python -m research.bifurcation_gentk.center_manifold_2605_12763.reproduce \

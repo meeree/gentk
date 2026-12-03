@@ -10,17 +10,17 @@ lineage paths are provenance, not runtime dependencies of this package.
 
 | Object | Official asset / TeX lines | Topic | Clean entry point | Status |
 |---|---|---|---|---|
-| Figure 1 | `sample_fig_1.pdf`, 109–115 | Overview and MLP/GRU speedup | `--figure 1` | Numeric components runnable; editable schematic missing |
+| Figure 1 | `sample_fig_1.pdf`, 109–115 | Overview and MLP/GRU speedup | `--figure 1` | JSON-only numerical components; speedup aggregation/renderer and editable schematic missing |
 | Algorithm 1 | 186–197 | Equal-thirds Hutch++ | `gentk.trace_estimation.trace_hupp_op` | Maintained |
 | Algorithm 2 | 205–216 | Equal-split one-sided estimator | `algorithm2_equal_split_one_sided` | Runnable paper-local reference |
 | Method table | 222–237 | Hutch++/one-sided tradeoffs | Documentation | No empirical input |
-| Figure 2 | `trace_estimate_gru.pdf`, 241–246 | GRU hidden-state trace | `--figure 2` | Runnable, corrected/historical layout explicit |
+| Figure 2 | `trace_estimate_gru.pdf`, 241–246 | GRU hidden-state trace | `--figure 2` | JSON-only campaign; corrected/historical layout explicit; paper panel renderer missing |
 | Figure 3 | `pythia_410m_all_blocks_16_tokens_combined_without_zoom_panel.pdf`, 269–276 | Pythia-410M | `--figure 3` | Blocked on missing final all-block source/CSVs |
-| Figure 4 | `extras.pdf`, 294–299 | MNIST norm/alignment/effective rank | `--figure 4` | Smoke runnable; paper checkpoints can be supplied or regenerated from raw IDX |
+| Figure 4 | `extras.pdf`, 294–299 | MNIST norm/alignment/effective rank | `--figure 4` | JSON-only campaign; paper checkpoints can be supplied or regenerated from raw IDX; metric aggregation/renderer missing |
 | Figure 5 | `main_rank_accuracy_hidden_ntk.pdf`, 315–320 | Rich/lazy recurrent learning | `--figure 5` | Frozen renderer and sharded raw generation runnable |
 | Fashion result table | 341–358 | Paired test-accuracy gains | Figure 6 JSON | Aggregate-derived |
-| Figure 6 | `fashion_mnist_ntk_paper_summary.pdf`, 361–370 | Teacher/student NTK regularization | `--figure 6` | Frozen renderer and sharded raw generation runnable |
-| Figure 7 | `trace_estimate_mlp.pdf`, 504–509 | Deep-MLP output trace | `--figure 7` | Runnable |
+| Figure 6 | `fashion_mnist_ntk_paper_summary.pdf`, 361–370 | Teacher/student NTK regularization | `--figure 6` | Frozen renderer and sharded raw generation runnable; exact teacher checkpoints are external and have no regeneration route here |
+| Figure 7 | `trace_estimate_mlp.pdf`, 504–509 | Deep-MLP output trace | `--figure 7` | JSON-only campaign; paper panel renderer missing |
 | Table 1 | 540–559 | Pythia dimensions | Figure 3/8 plans | Configuration-derived |
 | Figure 8 | `pythia_14m_all_blocks_16_tokens_combined_without_zoom_panel.pdf`, 675–681 | Pythia-14M | `--figure 8` | Blocked on missing final all-block source/CSVs |
 
@@ -34,6 +34,11 @@ way to permit a monolithic run is the explicit `--allow-unsharded-paper`
 override. Slice validity, blocked Pythia selections, MNIST inputs, and aggregate
 CSV roots are checked before the output directory is created. Every successful
 or failed started run retains a status-bearing incremental manifest.
+
+Figures 1, 2, 4, and 7 currently stop at per-run JSON. They do not yet merge
+shards, compute the published median/IQR or timing summaries, or render the
+paper panels. Their entrypoints are numerical campaigns, not complete figure
+reproduction commands.
 
 ## Figure 1 — paper overview
 
@@ -262,8 +267,8 @@ materialize it. The historical trace campaign took 18.3 hours on a GTX Titan,
 so an accelerator and multiple shards are still expected. The two consumed
 compact aggregates contain exactly 20 matched rows and 240 trajectory rows
 (20 ranks x 12 accuracy levels) and occupy 50,984 bytes total. They remain the
-cheapest figure-reconstruction input; raw IDX data, states, aggregates, and
-figures are never committed.
+cheapest figure-reconstruction input; raw IDX data, states, and aggregates are
+never committed. One reviewed rendering is promoted to the root gallery.
 
 **Port validation.** On the original CUDA environment, rank 5/seed 8021
 matches the archived step-0 initialization and step-4 SGD snapshot bit for

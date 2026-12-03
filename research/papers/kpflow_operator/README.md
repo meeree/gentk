@@ -86,10 +86,12 @@ python -m research.papers.kpflow_operator.reproduce \
   --confirm-paper-scale --output-dir /scratch/kpflow/multitask-repeat-00
 ```
 
-Shard outputs are partial results and are labeled as such in `run_manifest.json`;
-they are not a final paper figure until all shards are aggregated. An unsharded
-run requires the additional `--allow-unsharded-paper` acknowledgement. The
-manifest is written before computation and marked `complete` or `failed`.
+Shard outputs are partial results and are labeled as such in `run_manifest.json`.
+They currently contain partial plots rather than a mergeable row schema, and no
+aggregation/finalization command is implemented yet. Consequently they cannot
+produce a final paper figure on their own. The current complete path is an
+unsharded run with the additional `--allow-unsharded-paper` acknowledgement.
+The manifest is written before computation and marked `complete` or `failed`.
 
 See [FIGURE_MAP.md](FIGURE_MAP.md) for figure-specific provenance and remaining
 layout limitations.

@@ -19,8 +19,9 @@ the core instead of vendoring it.
 - A historical formula may remain paper-local only when it explains a
   published result. Its name must say `historical` or `paper_faithful`, and it
   must call a shared engine rather than copy one.
-- Generated data, checkpoints, tables, caches, and rendered figures are not
-  source. Paper runners require an explicit output directory.
+- Generated data, checkpoints, tables, caches, and bulk rendered outputs are
+  not source. Paper runners require an explicit output directory; only the
+  small, status-labeled root `figures/` gallery is intentionally tracked.
 
 ## Cleanup in this branch
 
@@ -72,8 +73,9 @@ The final tree passes every release item:
   fresh wheel target (the Pythia notebook uses `GENTK_PYTHIA_RESULTS`);
 - [x] exact-file, AST-body, and notebook-cell scans across 73 Python files and
   11 notebook code cells find no unexplained maintained algorithm clone;
-- [x] no maintained `sys.path` mutation, runtime workstation path, or
-  generated data/figure/checkpoint artifact is tracked;
+- [x] no maintained `sys.path` mutation or runtime workstation path exists,
+  and no generated data/checkpoint artifact or uncurated figure tree is
+  tracked;
 - [x] the 24,573-byte wheel has 14 entries: `gentk`, the one-file `kpflow`
   facade, and package metadata only;
 - [x] `git diff --check` is clean.

@@ -1,10 +1,11 @@
 # The Global Empirical NTK
 
-This directory is the source-only, current-API reproduction for *The Global
-Empirical NTK: Self-Referential Bias and Dimensionality of Gradient Descent
-Learning* (TMLR, OpenReview `tPjNd8S8eb`, arXiv `2605.08746v2`). It separates
-three things that were previously mixed
-together:
+This directory targets the 14-figure arXiv `2605.08746v2` manuscript of *The
+Global Empirical NTK: Self-Referential Bias and Dimensionality of Gradient
+Descent Learning*. The linked TMLR/OpenReview record `tPjNd8S8eb` currently
+serves an older anonymous six-figure draft, so it is publication provenance,
+not an interchangeable reproduction target. This package separates three
+things that were previously mixed together:
 
 1. maintained numerical drivers using the implicit GeNTK API;
 2. an explicit manifest of the publication settings and unresolved source
@@ -19,10 +20,12 @@ implementations.
 ## What runs now
 
 Figures 3, 5, 6, 7, 9, 11, 12, and 13 have consolidated source drivers. The
-`smoke` preset runs bounded CPU structural checks. Publication campaigns are
-currently complete for Figures 6, 7, 11, 12, and 13. They use the exact
-recovered grids and require both explicit sharding and a validated aggregation
-step before a panel is called complete.
+`smoke` preset runs bounded CPU structural checks. Figures 7, 12, and 13 have
+complete sharded routes for manuscript-corrected reruns. Figures 6 and 11 have
+the recovered grids and finalizers, but are not paper reproductions yet: the
+maintained task uses rank-four projected inputs instead of the manuscript's
+i.i.d. standard-normal inputs and does not preserve the historical shared-base
+teacher/student coupling.
 
 Figures 3, 5, and 9 remain useful source reconstructions, not exact manuscript
 reproductions. Figure 3 lacks the exact GRU generator and a resumable training
@@ -49,12 +52,17 @@ These are explicit paper blockers.
 - `fixed_points.py`: Equation (17), residual checks, trajectories, and shared
   PCA projection for Figure 9.
 
-`--lineage manuscript` (the default) uses the v2 settings and mathematical
-partial-trace estimators. `--lineage archive` exposes the recovered historical
-choices, including legacy all-ones reductions. This is important: the mapped
+`--lineage manuscript` (the default) uses the intended v2 geometry and
+mathematical partial-trace estimators, subject to the figure-specific blockers
+above. `--lineage archive` exposes the recovered historical choices, including
+legacy all-ones reductions. This is important: the mapped
 Figure 3 generator is a BasicRNN although v2 says GRU, and the Figure 9
 notebook contains a path that bypasses its gain/fixed-point arguments. Those
 facts are recorded in every relevant manifest rather than hidden.
+
+The paper-scale TMLR drivers currently construct CPU configurations. The full
+width-5632 RNN and attention campaigns are therefore source routes, not
+practical release commands, until the entrypoint exposes and records a device.
 
 Figures 1, 2, and 8 are editorial. Figure 4 has missing/unreachable archived
 statistics; Figure 10 has a caption/code quantity mismatch; and Figure 14

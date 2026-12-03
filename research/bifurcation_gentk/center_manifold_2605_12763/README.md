@@ -9,8 +9,8 @@ It contains compact, resumable raw trainers for Figures 1 and 5, one
 maintained implementation for Figure 2, and one shared dense-RNN
 implementation for Figures 3 and 7. A single source-only adapter,
 `external_figures.py`, renders freshly generated or frozen Figure-1/Figure-5
-runs, reconstructs Figure 4 from a documented external run, and provides two
-explicit audit modes for Figure 6.
+runs, provides an explicitly blocked audit rendering of Figure 4 from a
+documented external run, and provides two explicit audit modes for Figure 6.
 It validates frozen sizes and, on request, SHA-256 identities before rendering;
 it never substitutes synthetic data or writes beside an input.
 
@@ -42,7 +42,8 @@ python -m research.bifurcation_gentk.center_manifold_2605_12763.reproduce \
   --output-dir /tmp/cmrl-dense
 ```
 
-Figure 1 defaults to the hash-audited frozen numerical run. Its raw v7
+Figure 1 defaults to the size-validated frozen numerical run; pass
+`--verify-inputs` to enforce the recorded SHA-256 identities. Its raw v7
 lineage can instead be regenerated into the requested output directory:
 
 ```bash
@@ -70,7 +71,8 @@ implementations. A running/failed/complete generation manifest and a single
 atomic resume state make the long run restartable. The final paper's manual v8
 composition is still unavailable; this regenerates its v7 numerical lineage.
 
-Figure 5 also defaults to its hash-audited frozen logs. The clean generator
+Figure 5 also defaults to size-validated frozen logs; `--verify-inputs` enables
+the recorded hash checks. The clean generator
 rebuilds the exact task and three displayed conditions without importing the
 unused spectrum helper or any legacy operator stack:
 
@@ -155,8 +157,10 @@ python -m research.bifurcation_gentk.center_manifold_2605_12763.reproduce \
 ```
 
 Install the optional plotting dependency with
-`python -m pip install -e '.[examples]'`. NumPy, SciPy, and Torch are base project dependencies. All
-maintained runs use CPU; no model download or network access is required.
+`python -m pip install -e '.[examples]'`. NumPy, SciPy, and Torch are base
+project dependencies. Smoke runs and frozen renderers run on CPU; the Figure-5
+raw generator accepts `--figure5-device`, and a paper-scale run is intended for
+CUDA. No model download or network access is required.
 
 ## Run tiers
 

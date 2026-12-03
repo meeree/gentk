@@ -38,7 +38,9 @@ large saved outputs, or stale execution state:
 ## Best existing figures
 
 The clean effective-rank notebook regenerates its own plots. For a slide deck,
-these original rendered figures are the strongest additional candidates:
+its across-scale view is included in the compact
+[`figures/`](../figures/README.md) gallery. These original rendered figures are
+the strongest additional candidates:
 
 1. `/home/ws3/Desktop/james/RNN-Learning-Theory/data/pythia_ntk_effective_rank/final_figure/pythia_hidden_ntk_scaling_and_pretraining.pdf`
    — best two-panel overview of model width and pretraining.
@@ -51,8 +53,9 @@ these original rendered figures are the strongest additional candidates:
 5. `/home/ws3/Desktop/james/old_ver_kpflow/kpflow/examples/pythia/results/bank_sense_mvp_1b/bank_sense_mvp.pdf`
    — best compact semantic example, with the resource caveat above.
 
-These are indexed rather than copied because several exist as PNG/PDF pairs
-and in multiple result variants. The original trees remain untouched.
+These additional figures are indexed rather than copied because several exist
+as PNG/PDF pairs and in multiple result variants. The original trees remain
+untouched.
 
 ## Claims to keep narrow
 

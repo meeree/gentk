@@ -132,7 +132,10 @@ def _parser() -> argparse.ArgumentParser:
         "--figure1-source",
         choices=("frozen", "generate"),
         default="frozen",
-        help="render the hash-audited frozen run or regenerate the v7 numerical lineage",
+        help=(
+            "render the size-validated frozen run (use --verify-inputs for "
+            "hashes) or regenerate the v7 numerical lineage"
+        ),
     )
     parser.add_argument(
         "--resume-figure1-generation",
@@ -522,6 +525,7 @@ def main(argv: Sequence[str] = None) -> int:
         "figure1_source": args.figure1_source,
         "figure5_source": args.figure5_source,
         "figure6_lineage": args.figure6_lineage,
+        "verify_input_hashes": bool(args.verify_inputs),
         "external_roots": {
             "figure1": str(roots.figure1),
             "paired": str(roots.paired),

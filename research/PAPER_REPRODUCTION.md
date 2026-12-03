@@ -1,14 +1,19 @@
 # Paper reproduction index
 
 This branch consolidates the four GeNTK/KPFlow paper lineages without copying
-their generated arrays, datasets, checkpoints, or finished figures. Each
+their generated arrays, datasets, checkpoints, or bulk figure trees. Each
 paper package has one registry entrypoint, one complete figure map, and only
-the paper-specific code that cannot sensibly live in the GeNTK core.
+the paper-specific code that cannot sensibly live in the GeNTK core. A small
+root-level `figures/` gallery promotes selected outputs with explicit
+paper-derived, saved-results, or smoke-scale labels.
 
 ## Status vocabulary
 
 - **Runnable**: source and configuration are present; the entrypoint executes
   the numerical pipeline.
+- **Manuscript-corrected rerun**: the maintained pipeline follows the stated
+  equations or setup after a documented source mismatch; it is not an exact
+  reconstruction of the published asset.
 - **Raw generator**: the maintained source starts from the documented dataset
   or initialization and regenerates the numerical measurements. Long paper
   grids may require explicit sharding and substantial compute.
@@ -31,10 +36,10 @@ the paper-specific code that cannot sensibly live in the GeNTK core.
 
 | Paper | Current audited version | Package | Numerical coverage | Principal blockers |
 | --- | --- | --- | --- | --- |
-| *KPFlow: An Operator Perspective on Dynamic Collapse Under Gradient Descent Training of Recurrent Networks* | [arXiv:2507.06381v1](https://arxiv.org/abs/2507.06381v1) | `papers/kpflow_operator/` | 11 numerically routed figures; 4 editorial figures listed | paper-equation and archived-PyTorch lineages are explicit; paper scale requires sharded compute; manual final layouts |
-| *Fast Generalized Neural Tangent Kernel Statistics via Trace Estimation* | [arXiv:2511.10796v2](https://arxiv.org/abs/2511.10796v2) | `papers/trace_estimation_iclr/` | Figures 1/2/7 have direct validation routes; Figure 4 regenerates its checkpoints and metrics from raw MNIST; Figures 5/6 have resumable raw campaigns plus frozen-aggregate renderers; all 8 are mapped | final all-block Pythia source/results are missing for Figures 3/8; Figure 1's editable overview schematic is missing; raw Figures 4--6 require documented external datasets/checkpoints or long compute |
-| *Center-Manifold Reduction of Learning at Bifurcations: Interference and Rich Learning in Recurrent Neural Networks* | [arXiv:2605.12763v2](https://arxiv.org/abs/2605.12763v2) | `bifurcation_gentk/center_manifold_2605_12763/` | Figures 1/2/3/5/7 have raw numerical generators; Figures 4/6 have hash-validated frozen-input renderers; all 7 are mapped | Figure 1 regenerates the last source-complete v7 numerical lineage, not the unavailable manual v8; Figure 2/Table 1 sign mismatch; Figure 6 continuation-axis mismatch; manual composites and long campaigns |
-| *The Global Empirical NTK: Self-Referential Bias and Dimensionality of Gradient Descent Learning* | [arXiv:2605.08746v2](https://arxiv.org/abs/2605.08746v2), [TMLR/OpenReview](https://openreview.net/forum?id=tPjNd8S8eb) | `papers/tmlr_gentk/` | Figures 6/7/11/12/13 have paper-scale sharded routes; Figure 5 has a resumable archive-lineage route; Figures 3/9 are structural reconstructions; all 14 are mapped | Figure 5 remains blocked as a manuscript reproduction because source and paper conflict; Figure 4 metrics are missing; Figure 10's code/caption disagree; Figure 14 panel B lacks the claimed independent operator |
+| *KPFlow: An Operator Perspective on Dynamic Collapse Under Gradient Descent Training of Recurrent Networks* | [arXiv:2507.06381v1](https://arxiv.org/abs/2507.06381v1) | `papers/kpflow_operator/` | 11 numerical routes and 4 editorial figures mapped; several routes reconstruct only the core numerical panels | partial shards do not yet serialize mergeable rows or have a finalizer; Figures 2, 4--6, 10, 12, 14, and 15 omit published panels, smoothing, bands, or overlays |
+| *Fast Generalized Neural Tangent Kernel Statistics via Trace Estimation* | [arXiv:2511.10796v2](https://arxiv.org/abs/2511.10796v2) | `papers/trace_estimation_iclr/` | Figures 1/2/4/7 have JSON-only numerical campaigns; Figures 5/6 have resumable raw campaigns plus frozen-aggregate renderers; all 8 are mapped | final all-block Pythia source/results are missing for Figures 3/8; Figures 1/2/4/7 still need aggregation and rendering; exact Figure-6 teachers and frozen aggregates are external |
+| *Center-Manifold Reduction of Learning at Bifurcations: Interference and Rich Learning in Recurrent Neural Networks* | [arXiv:2605.12763v2](https://arxiv.org/abs/2605.12763v2) | `bifurcation_gentk/center_manifold_2605_12763/` | Figures 2/3/5/7 have maintained numerical routes; Figure 1 is partial; Figure 6 is an audited mismatch reconstruction; all 7 are mapped | Figure 4 is blocked by two panel-quantity mismatches; Figure 1 omits the restricted-GeNTK and editorial panels; Figure 2/Table 1 and Figure 6 retain documented publication/source discrepancies |
+| *The Global Empirical NTK: Self-Referential Bias and Dimensionality of Gradient Descent Learning* | [arXiv:2605.08746v2](https://arxiv.org/abs/2605.08746v2) | `papers/tmlr_gentk/` | Figures 7/12/13 have manuscript-corrected sharded routes; Figure 5 has a resumable archive-lineage route; Figures 3/9 are structural reconstructions; all 14 are mapped | Figures 6/11 need input-distribution and shared-base corrections; Figures 4/10/14 remain blocked; the linked OpenReview artifact is an older paper version and is not this package's reproduction target |
 
 ## Commands
 
@@ -61,7 +66,8 @@ python -m research.papers.kpflow_operator.reproduce \
 
 Generated material belongs below the requested output root. Repository-local
 `outputs/`, `artifacts/`, and `generated/` directories under `research/` are
-ignored by Git.
+ignored by Git. Promotion into the curated root gallery is a deliberate,
+one-format-per-figure review step rather than runner behavior.
 
 ## Chronology and boundaries
 

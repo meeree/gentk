@@ -8,20 +8,20 @@ or that a paper-scale job is feasible on one machine.
 | Figure | Published asset | Historical source | Clean status |
 | --- | --- | --- | --- |
 | 1 | `schematic_gd_flow.pdf` | paper artwork | Editorial; listed only |
-| 2 | `attractors_forming.pdf` | `scale_analysis_with_operators.ipynb` | Numerically routed; clean composite differs |
+| 2 | `attractors_forming.pdf` | `scale_analysis_with_operators.ipynb` | Partial numerical reconstruction: no published smoothing/variance band and only initial/final trajectory panels |
 | 3 | `compare_effrank.pdf` | same notebook | Numerically routed; 95%-variance dimension after trial+hidden consensus |
-| 4 | `MultiTaskForming.pdf` | `multi_task_adjoint_analysis_lnd.ipynb` | Numerically routed; exact row-conditioned `M_ij` |
-| 5 | `k_eigenfuns_neurips_nice.pdf` | scale notebook | Numerically routed at `g=1.33`; hidden-only consensus |
-| 6 | `P_svd.pdf` | scale notebook | Numerically routed at `g=1.33`; modes of `PP*` |
+| 4 | `MultiTaskForming.pdf` | `multi_task_adjoint_analysis_lnd.ipynb` | Partial numerical reconstruction: exact row-conditioned `M_ij`; task schematic/filter panels omitted |
+| 5 | `k_eigenfuns_neurips_nice.pdf` | scale notebook | Core mode reconstruction at `g=1.33`; hidden-only consensus; manual task composition omitted |
+| 6 | `P_svd.pdf` | scale notebook | Core spectrum reconstruction at `g=1.33`; modes of `PP*`; manual task composition omitted |
 | 7 | `cases_ntk.pdf` | paper artwork | Editorial; listed only |
 | 8 | `adjoint_schematic.pdf` | paper artwork | Editorial; listed only |
 | 9 | `view.pdf` | paper artwork | Editorial; listed only |
-| 10 | `lyap_dim.pdf` | scale notebook | Numerically routed; historical consensus Lyapunov statistic |
+| 10 | `lyap_dim.pdf` | scale notebook | Partial numerical reconstruction: historical consensus Lyapunov statistic without published variance band |
 | 11 | `dimensions_over_scales_gru.pdf` | scale notebook | Numerically routed; archived PyTorch GRU only |
-| 12 | `relu_case.png` | scale notebook | Numerically routed; clean composite differs |
+| 12 | `relu_case.png` | scale notebook | Partial numerical reconstruction: six trajectory panels; dimension panels and paper annotations omitted |
 | 13 | `dims_gru.pdf` | multi-scale notebook/script | Numerically routed; archived PyTorch GRU only |
-| 14 | `hidden_state_multiscale.pdf` | `multi_task_adjoint_analysis_multiscale.py` | Numerically routed; archived pair ordering |
-| 15 | `delta_z_snapshots.pdf` | same script | Numerically routed; cumulative 100-step objective history |
+| 14 | `hidden_state_multiscale.pdf` | `multi_task_adjoint_analysis_multiscale.py` | Partial numerical reconstruction: pair scores with archived ordering; published detail/filter overlays omitted |
+| 15 | `delta_z_snapshots.pdf` | same script | Partial numerical reconstruction: cumulative 100-step objective history; raw/window-10 overlays omitted |
 
 ## Published configurations
 
@@ -55,4 +55,7 @@ exploratory training cell in the notebook.
 5. Final layouts were assembled manually. The clean code regenerates numerical
    composites without embedding or pretending to reconstruct those PDFs.
 6. A smoke result validates plumbing only. Paper claims require all paper-scale
-   shards, stable aggregation, and suitable accelerator resources.
+   shards, stable aggregation, and suitable accelerator resources. The current
+   shard outputs contain partial figures/manifests but no mergeable row format
+   or finalizer, so only an explicitly acknowledged unsharded paper run can
+   presently produce a complete scale/repeat result.
