@@ -23,12 +23,6 @@ def _activation_pair(activation):
     return activation, None
 
 
-def _cell_step(cell, h, x):
-    if isinstance(cell, RecurrentCell):
-        return cell(h, x)
-    return cell(x, h)
-
-
 class RecurrentCell(nn.Module):
     """Cell interface for h_{t+1} = f(h_t, x_{t+1}, theta)."""
 
@@ -309,59 +303,3 @@ class Model(nn.Module):
         if h is None:
             _, h = self(x)
         return self.rnn.to_implicit(x, h=h, theta=theta, jacobians=jacobians)
-
-    def analysis_mode(self, X, target, h0=None, return_param_grads=False):
-        cell = get_cell_from_model(self)
-        for param in cell.parameters():
-            if param.grad is not None:
-                param.grad.zero_()
-            param.requires_grad_()
-
-        hidden = [h0 if h0 is not None else torch.zeros((X.shape[0], self.hidden_size), device=X.device)]
-        for t in range(X.shape[1]):
-            hidden.append(_cell_step(cell, hidden[-1], X[:, t]).clone())
-        hidden = hidden[1:]
-        for h in hidden:
-            h.requires_grad_()
-            h.retain_grad()
-        hidd_stack = torch.stack(hidden, 1)
-        out = self.Wout(hidd_stack)
-        loss_unreduced = nn.MSELoss(reduction="none")(out, target)
-        err = torch.autograd.grad(torch.sum(loss_unreduced), hidd_stack, retain_graph=True)[0]
-        loss = loss_unreduced.sum()
-        loss.backward()
-        adjoint = torch.stack([h.grad for h in hidden], 1)
-        hidden = torch.stack(hidden, 1)
-
-        for param in self.parameters():
-            if param.grad is not None:
-                param.grad.zero_()
-            param.requires_grad_()
-
-        out = self(X)[0]
-        loss = nn.MSELoss(reduction="sum")(out, target)
-        loss.backward()
-        if return_param_grads:
-            return hidden, adjoint, err, out, loss_unreduced, loss, {
-                name: param.grad.clone()
-                for name, param in self.named_parameters()
-            }
-        return hidden, adjoint, err, out, loss_unreduced, loss
-
-
-def get_cell_from_model(model):
-    if isinstance(model.rnn, nn.GRU):
-        cell = nn.GRUCell(model.rnn.input_size, model.rnn.hidden_size, bias=model.rnn.bias).to(model.Wout.weight.device)
-    elif isinstance(model.rnn, BasicRNN):
-        return model.rnn.cell
-    elif isinstance(model.rnn, RecurrentCell):
-        return model.rnn
-    else:
-        cell = nn.RNNCell(model.rnn.input_size, model.rnn.hidden_size, bias=model.rnn.bias).to(model.Wout.weight.device)
-
-    cell.weight_ih.data.copy_(model.rnn.weight_ih_l0.data)
-    cell.weight_hh.data.copy_(model.rnn.weight_hh_l0.data)
-    if model.rnn.bias:
-        cell.bias_ih.data.copy_(model.rnn.bias_ih_l0.data)
-        cell.bias_hh.data.copy_(model.rnn.bias_hh_l0.data)
-    return cell

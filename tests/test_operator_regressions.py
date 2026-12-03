@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 import torch
 
@@ -190,3 +191,56 @@ def test_matrix_wrapper_preserves_double_dtype():
     assert operator(probe).dtype == torch.float64
     assert operator.full_matrix().dtype == torch.float64
     torch.testing.assert_close(operator.full_matrix(), matrix)
+
+
+def test_operator_wrappers_propagate_double_dtype():
+    torch.manual_seed(36)
+    matrix = torch.randn(4, 4, dtype=torch.float64)
+    operator = MatrixWrapper(matrix)
+
+    wrapped = {
+        "gram": operator.gram(),
+        "sum": operator + operator,
+        "composition": operator @ operator,
+        "scaled": 2.0 * operator,
+        "symmetric": operator.symm_part(),
+        "transpose": operator.T,
+        "tensor_product": operator.tprod(operator),
+        "exact_partial_trace": operator.reshape((2, 2)).partial_trace_exact(0),
+        "estimated_partial_trace": operator.reshape((2, 2)).partial_trace_estimate(
+            0, nsamp=3, seed=1
+        ),
+    }
+    for name, wrapped_operator in wrapped.items():
+        assert wrapped_operator.full_matrix().dtype == torch.float64, name
+
+    torch.testing.assert_close(wrapped["gram"].full_matrix(), matrix @ matrix.T)
+    torch.testing.assert_close(wrapped["sum"].full_matrix(), 2 * matrix)
+    torch.testing.assert_close(
+        wrapped["composition"].full_matrix(), matrix @ matrix
+    )
+
+
+def test_double_jacobian_and_numpy_wrapper_preserve_dtype():
+    matrix = torch.randn(3, 2, dtype=torch.float64)
+    active = torch.randn(2, dtype=torch.float64)
+    operator = JacobianOperator(lambda tpl: matrix @ tpl[0], (active,))
+
+    assert operator.full_matrix().dtype == torch.float64
+    torch.testing.assert_close(operator.full_matrix(), matrix)
+    numpy_operator = operator.to_numpy()
+    numpy_result = numpy_operator(np.ones(2, dtype=np.float64))
+    assert numpy_result.dtype == np.float64
+
+
+def test_binary_operator_arithmetic_rejects_mixed_dtypes_early():
+    single = MatrixWrapper(torch.eye(2, dtype=torch.float32))
+    double = MatrixWrapper(torch.eye(2, dtype=torch.float64))
+
+    for combine in (
+        lambda: single + double,
+        lambda: single @ double,
+        lambda: single.tprod(double),
+    ):
+        with pytest.raises(ValueError, match="matching dtypes"):
+            combine()

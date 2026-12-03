@@ -19,6 +19,36 @@ def _safe_shape(x):
     return None
 
 
+def _value_dtype(value):
+    """Return the promoted floating/complex dtype in a tensor pytree."""
+    if value is None:
+        return None
+    leaves, _ = pytree.tree_flatten(value)
+    dtypes = [
+        leaf.dtype
+        for leaf in leaves
+        if torch.is_tensor(leaf)
+        and (leaf.is_floating_point() or leaf.is_complex())
+    ]
+    if not dtypes:
+        return None
+    dtype = dtypes[0]
+    for other in dtypes[1:]:
+        dtype = torch.promote_types(dtype, other)
+    return dtype
+
+
+def _matching_operator_dtype(*operators):
+    dtypes = tuple(op.dtype for op in operators)
+    if any(dtype != dtypes[0] for dtype in dtypes[1:]):
+        raise ValueError(
+            "Operator arithmetic requires matching dtypes, got {}".format(
+                dtypes
+            )
+        )
+    return dtypes[0]
+
+
 def _random_value(shape, generator, device, dtype):
     leaves = [
         torch.randn(spec, generator=generator, device=device, dtype=dtype)
@@ -46,7 +76,7 @@ def validate_operator_adjoint(op, seed=0):
     """Return the relative inner-product error for a linear operator."""
     device = torch.device(op.dev)
     generator = torch.Generator(device=device).manual_seed(seed)
-    dtype = getattr(op, "dtype", torch.get_default_dtype())
+    dtype = op.dtype
     x = _random_value(op.shape_in, generator, device, dtype)
     y = _random_value(op.shape_out, generator, device, dtype)
     lhs = _tree_inner(op(x), y)
@@ -57,7 +87,8 @@ def validate_operator_adjoint(op, seed=0):
 class BaseOperator(ABC):
     _vmap = True
 
-    def __init__(self, shape_in, shape_out, dev = 'cpu', batch_first = True, force_shape = True, batch_call = None):
+    def __init__(self, shape_in, shape_out, dev = 'cpu', batch_first = True,
+                 force_shape = True, batch_call = None, dtype = None):
         self.shape_in = ShapeSpec(shape_in)
         self.shape_out = ShapeSpec(shape_out)
         self.dev = dev
@@ -65,6 +96,11 @@ class BaseOperator(ABC):
         self.shapes = (self.shape_in, self.shape_out)
         self.force_shape = force_shape
         self._batch_call = batch_call
+        if dtype is None:
+            dtype = getattr(self, "dtype", torch.get_default_dtype())
+        if not isinstance(dtype, torch.dtype):
+            raise TypeError("operator dtype must be a torch.dtype")
+        self.dtype = dtype
 
     # DEFINED BY BASES CLASS #####
 
@@ -117,16 +153,23 @@ class BaseOperator(ABC):
         return self._batched_call_with_shapes(self._apply, q_batch, self.shape_in, self.shape_out, self._batch_call, randomness)
 
 class GeneralOperator(BaseOperator):
-    def __init__(self, call, shape_in, shape_out, dev = 'cpu', batch_call = None, batch_first = True, force_shape = True):
+    def __init__(self, call, shape_in, shape_out, dev = 'cpu', batch_call = None,
+                 batch_first = True, force_shape = True, dtype = None):
         self.my_call = call
-        super().__init__(shape_in, shape_out, dev = dev, batch_first = batch_first, force_shape = force_shape, batch_call = batch_call)
+        super().__init__(shape_in, shape_out, dev = dev, batch_first = batch_first,
+                         force_shape = force_shape, batch_call = batch_call,
+                         dtype = dtype)
 
     def _apply(self, q):
         return self.my_call(q)
 
 class LinearOperator(BaseOperator):
-    def __init__(self, shape_in, shape_out, dev = 'cpu', self_adjoint = False, batch_first = True, force_shape = True, batch_call = None, batch_adjoint_call = None):
-        super().__init__(shape_in, shape_out, dev = dev, batch_first = batch_first, force_shape = force_shape, batch_call = batch_call)
+    def __init__(self, shape_in, shape_out, dev = 'cpu', self_adjoint = False,
+                 batch_first = True, force_shape = True, batch_call = None,
+                 batch_adjoint_call = None, dtype = None):
+        super().__init__(shape_in, shape_out, dev = dev, batch_first = batch_first,
+                         force_shape = force_shape, batch_call = batch_call,
+                         dtype = dtype)
         self.self_adjoint = self_adjoint
         self._batch_adjoint_call = batch_adjoint_call
 
@@ -276,7 +319,9 @@ class LinearOperator(BaseOperator):
             )
 
         m = G_avg.shape_in.numel()
-        Id = IdentityOperator(G_avg.shape_in)
+        Id = IdentityOperator(
+            G_avg.shape_in, dev=G_avg.dev, dtype=G_avg.dtype
+        )
         cos = op_alignment(G_avg, Id, nsamp = nsamp)**2
         return cos if ratio else m * cos
 
@@ -378,7 +423,7 @@ class LinearOperator(BaseOperator):
     def full_matrix(self):
         # Note this functions should only be used when the operator is small enough to compute!
         flat = self.flatten()
-        dtype = getattr(flat, "dtype", torch.get_default_dtype())
+        dtype = flat.dtype
         mat = flat.batched_call(
             torch.eye(flat.shape_in[0], device=self.dev, dtype=dtype)
         )
@@ -468,6 +513,7 @@ class JacobianOperator(LinearOperator):
             names = (f"arg{argnums}", "f")
         self.names = names
 
+        kwargs.setdefault("dtype", _value_dtype(active))
         super().__init__(shape_in, shape_out, **kwargs)
 
     def _matvec(self, v):
@@ -505,14 +551,13 @@ class InverseOperator(LinearOperator):
             dev=op.dev,
             batch_first=op.batch_first,
             force_shape=op.force_shape,
+            dtype=op.dtype,
         )
         self.op = op
         self.rop = op.T
         self.solver = solver
         self.solver_kwargs = dict(solver_kwargs or {})
         self._vmap = False
-        if hasattr(op, "dtype"):
-            self.dtype = op.dtype
 
     def _matvec(self, b):
         # Solve A x = b for x.
@@ -526,8 +571,8 @@ class InverseOperator(LinearOperator):
         return f"inv({self.op})"
 
 class IdentityOperator(LinearOperator):
-    def __init__(self, shape, dev = 'cpu'):
-        super().__init__(shape, shape, dev, self_adjoint = True)
+    def __init__(self, shape, dev = 'cpu', dtype = None):
+        super().__init__(shape, shape, dev, self_adjoint = True, dtype=dtype)
     def _matvec(self, q):
         return q
     def _rmatvec(self, q):
@@ -540,7 +585,13 @@ class TensorProduct(LinearOperator):
     def __init__(self, op1, op2, dev = 'cpu'):
         shape_in = (*op1.shape_in, *op2.shape_in)
         shape_out = (*op1.shape_out, *op2.shape_out)
-        super().__init__(shape_in, shape_out, dev, self_adjoint = (op1.self_adjoint and op2.self_adjoint))
+        super().__init__(
+            shape_in,
+            shape_out,
+            dev,
+            self_adjoint=(op1.self_adjoint and op2.self_adjoint),
+            dtype=_matching_operator_dtype(op1, op2),
+        )
         self.op1, self.op2 = op1, op2
         self.op1_flat, self.op2_flat = self.op1.flatten(), self.op2.flatten()
 
@@ -574,6 +625,7 @@ class SumOperator(LinearOperator):
             op1.shape_out,
             op1.dev,
             self_adjoint=op1.self_adjoint and op2.self_adjoint,
+            dtype=_matching_operator_dtype(op1, op2),
         )
         self.op1, self.op2, self.sign = op1, op2, sign
 
@@ -589,10 +641,11 @@ class SumOperator(LinearOperator):
 
 class MatrixWrapper(LinearOperator): # Just a normal matrix
     def __init__(self, W, left_mul = True, dev = 'cpu'):
-        shape_in, shape_out = W.T.shape if left_mul else W.shape
-        super().__init__(shape_in, shape_out, dev, self_adjoint = False)
         self.W = torch.as_tensor(W).to(dev)
-        self.dtype = self.W.dtype
+        shape_in, shape_out = self.W.T.shape if left_mul else self.W.shape
+        super().__init__(
+            shape_in, shape_out, dev, self_adjoint=False, dtype=self.W.dtype
+        )
         self.mul_fn = (lambda W, x : W @ x) if left_mul else (lambda W, x : x @ W)
         self.batched_mul_fn = (lambda W, x: (W @ x.swapaxes(0,1)).swapaxes(0,1)) if left_mul else (lambda W, x: x @ W) # note batching always is in dim 0, so need to swap for batching then swap back
         
@@ -637,10 +690,9 @@ class OperatorView(LinearOperator):
             force_shape=op.force_shape,
             batch_call=self._batched_matvec,
             batch_adjoint_call=self._batched_rmatvec,
+            dtype=op.dtype,
         )
         self.op = op
-        if hasattr(op, "dtype"):
-            self.dtype = op.dtype
 
     @staticmethod
     def _convert(q, source, target):
@@ -676,17 +728,31 @@ class OperatorView(LinearOperator):
 # Takes inputs in numpy and puts them into torch, then back into torch after calls.
 class NumpyWrapper(LinearOperator):
     def __init__(self, op):
-        super().__init__(op.shape_in, op.shape_out, 'cpu', op.self_adjoint)
+        super().__init__(
+            op.shape_in,
+            op.shape_out,
+            'cpu',
+            op.self_adjoint,
+            dtype=op.dtype,
+        )
         self.op = op
 
     def _matvec(self, q):
         with torch.no_grad(): # Using numpy so why use grads.
-            torch_res = self.op(torch.from_numpy(q).to(self.op.dev).float())
+            torch_res = self.op(
+                torch.from_numpy(q).to(
+                    device=self.op.dev, dtype=self.op.dtype
+                )
+            )
             return torch_res.cpu().numpy()
 
     def _rmatvec(self, q):
         with torch.no_grad(): # Using numpy so why use grads.
-            torch_res = self.op.adjoint_call(torch.from_numpy(q).to(self.op.dev).float())
+            torch_res = self.op.adjoint_call(
+                torch.from_numpy(q).to(
+                    device=self.op.dev, dtype=self.op.dtype
+                )
+            )
             return torch_res.cpu().numpy()
 
     def __str__(self):
@@ -709,7 +775,10 @@ class PartialTrace(LinearOperator):
         if -1 in trace_dims: # special case.
             avg_shape[-1] = 1
         avg_shape = tuple(avg_shape)
-        super().__init__(avg_shape, avg_shape, op.dev, op.self_adjoint)
+        super().__init__(
+            avg_shape, avg_shape, op.dev, op.self_adjoint,
+            dtype=op.dtype,
+        )
         self.op = op
         self.trace_dims = trace_dims
         self.unreduced_shape = op.shape_in
@@ -749,7 +818,10 @@ class ExactPartialTrace(LinearOperator):
         reduced_shape = tuple(
             1 if d in trace_dims else n for d, n in enumerate(full_shape)
         )
-        super().__init__(reduced_shape, reduced_shape, op.dev, op.self_adjoint)
+        super().__init__(
+            reduced_shape, reduced_shape, op.dev, op.self_adjoint,
+            dtype=op.dtype,
+        )
         self.op = op
         self.trace_dims = trace_dims
         self.full_shape = full_shape
@@ -810,7 +882,10 @@ class StochasticPartialTrace(LinearOperator):
         reduced_shape = tuple(
             1 if d in trace_dims else n for d, n in enumerate(full_shape)
         )
-        super().__init__(reduced_shape, reduced_shape, op.dev, op.self_adjoint)
+        super().__init__(
+            reduced_shape, reduced_shape, op.dev, op.self_adjoint,
+            dtype=op.dtype,
+        )
         self.op = op
         self.trace_dims = trace_dims
         self.full_shape = full_shape
@@ -861,7 +936,10 @@ class ScaledOperator(LinearOperator):
         if scale.numel() != 1:
             raise ValueError("An operator scale must be scalar")
         self_adjoint = op.self_adjoint and not scale.is_complex()
-        super().__init__(op.shape_in, op.shape_out, op.dev, self_adjoint)
+        super().__init__(
+            op.shape_in, op.shape_out, op.dev, self_adjoint,
+            dtype=op.dtype,
+        )
         self.op = op
         self.scale = scale
 
@@ -877,7 +955,10 @@ class ScaledOperator(LinearOperator):
 class ComposedOperator(LinearOperator):
     def __init__(self, op1, op2):
         assert (op1.shape_in == op2.shape_out), f"Shapes do not compose: op1.shape_in {op1.shape_in} != op2.shape_out {op2.shape_out}"
-        super().__init__(op2.shape_in, op1.shape_out, op2.dev, False)
+        super().__init__(
+            op2.shape_in, op1.shape_out, op2.dev, False,
+            dtype=_matching_operator_dtype(op1, op2),
+        )
 
         # Define operator op1 * op2.
         self.op1 = op1
@@ -900,7 +981,10 @@ class ComposedOperator(LinearOperator):
 
 class GramOperator(LinearOperator): # op @ op.T. Made this it's own class just to have pretty printing.
     def __init__(self, op):
-        super().__init__(op.shape_out, op.shape_out, dev = op.dev, self_adjoint = True)
+        super().__init__(
+            op.shape_out, op.shape_out, dev=op.dev, self_adjoint=True,
+            dtype=op.dtype,
+        )
         self.op = op
 
     def _matvec(self, q):
@@ -918,7 +1002,10 @@ class GramOperator(LinearOperator): # op @ op.T. Made this it's own class just t
 class SymmetricPartOperator(LinearOperator): # op + op.T
     def __init__(self, op):
         assert(op.shape_in == op.shape_out)
-        super().__init__(op.shape_in, op.shape_in, dev = op.dev, self_adjoint = True)
+        super().__init__(
+            op.shape_in, op.shape_in, dev=op.dev, self_adjoint=True,
+            dtype=op.dtype,
+        )
         self.op = op
 
     def _matvec(self, q):
@@ -929,7 +1016,10 @@ class SymmetricPartOperator(LinearOperator): # op + op.T
 
 class TransposedOperator(LinearOperator):
     def __init__(self, op):
-        super().__init__(op.shape_out, op.shape_in, op.dev, op.self_adjoint, force_shape = op.force_shape)
+        super().__init__(
+            op.shape_out, op.shape_in, op.dev, op.self_adjoint,
+            force_shape=op.force_shape, dtype=op.dtype,
+        )
         self.op = op
 
     def _matvec(self, q):
@@ -949,7 +1039,10 @@ class TransposedOperator(LinearOperator):
 class ReversedOutputOperator(LinearOperator):
     def __init__(self, op):
         new_shape_out = op.shape_out[::-1]
-        super().__init__(op.shape_in, new_shape_out, op.dev, force_shape = op.force_shape)
+        super().__init__(
+            op.shape_in, new_shape_out, op.dev, force_shape=op.force_shape,
+            dtype=op.dtype,
+        )
         self.op = op
 
     def _matvec(self, q):
@@ -974,7 +1067,10 @@ class Projector(LinearOperator):
         else:
             self_adjoint = torch.equal(x, y)
 
-        super().__init__(x.shape, y.shape, dev = x.device, self_adjoint = self_adjoint)
+        super().__init__(
+            x.shape, y.shape, dev=x.device, self_adjoint=self_adjoint,
+            dtype=x.dtype,
+        )
         self.x, self.y = x, y
 
     def _matvec(self, q):

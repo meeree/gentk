@@ -1,10 +1,9 @@
-# Feedback-alignment prototypes
+# Feedback-alignment holdout
 
-The untested weight/output block abstraction formerly exported from
-`implicit.py` now lives in `weight_based_output_prototype.py`. It has no
-maintained example or equation-level test and conflicts by class name with a
-different legacy feedback-alignment implementation under the TMLR snapshot.
+The former `WeightBasedOutputModel` prototype is deliberately not part of the
+maintained tree. It had no caller, equation-level test, or paper reproduction,
+and duplicated override/adjoint plumbing already owned by `GlobalConstraint`.
 
-It is retained here as research source, not public API. Promote it only after
-choosing one formulation, adding a deterministic example, and verifying its
-adjoint update against autodiff.
+Its history remains recoverable from Git and from the untouched source repo.
+Reintroduce a formulation only with a concrete paper/example, an autodiff
+comparison, and a design expressed through the canonical implicit API.
