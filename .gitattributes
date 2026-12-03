@@ -1,0 +1,3 @@
+# Frozen paper-source snapshots retain exact historical bytes, including
+# whitespace. Maintained code remains subject to the default whitespace gate.
+research/**/paper_sources/** -whitespace

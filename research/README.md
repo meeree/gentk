@@ -17,12 +17,13 @@ moved only inside this clean integration clone.
 ## Current divisions
 
 - [`PAPER_REPRODUCTION.md`](PAPER_REPRODUCTION.md): master status, chronology,
-  commands, and scientific blockers for all four papers.
+  commands, and scientific blockers for all five paper lineages.
 - `papers/kpflow_operator/`: 2025 KPFlow operator/dynamic-collapse paper.
 - `papers/trace_estimation_iclr/`: randomized trace-estimation paper.
 - `papers/tmlr_gentk/`: Global empirical NTK / TMLR paper.
+- `papers/green_operator_workshop/`: frozen Green-operator workshop paper.
 - `bifurcation_gentk/center_manifold_2605_12763/`: bifurcation paper.
-- `language_models/`, `green_routing/`, `credit_assignment/`, and
+- `language_models/`, post-paper `green_routing/`, `credit_assignment/`, and
   `feedback_alignment/`: active or later work, kept separate from paper
   reproduction unless a paper figure map says otherwise.
 

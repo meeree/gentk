@@ -29,8 +29,9 @@ Generated checkpoints, tracker directories, downloaded datasets, model
 weights, bulk sweeps, caches, archives, aggregate result tables, and final
 figure trees are not migrated into research packages. Reproduction runners
 write only to an explicit output directory. The root `figures/` gallery is a
-small reviewed exception containing one format for each selected preview and
-no source data.
+reviewed exception containing the exact final assets for the three requested
+papers, two verified trace figures, and one Pythia summary, with no source
+data.
 
 ## Migration batches
 
@@ -44,18 +45,19 @@ no source data.
    randomized trace metrics, and a layerwise transformer Green operator.
 4. **Complete for the maintained set:** curate four self-contained notebooks
    plus one external-results Pythia analysis.
-5. **Complete for recoverable source:** consolidate four paper lineages into
-   source-only runners with complete figure maps, paper-scale guardrails, and
-   explicit provenance blockers. Direct raw generation now covers trace
-   Figures 4--6, bifurcation Figures 1/2/3/5/7, TMLR Figures 6/7/11/12/13,
+5. **Complete for recoverable source:** consolidate five paper lineages into
+   maintained runners or compact provenance bundles with complete figure maps,
+   paper-scale guardrails, and explicit blockers. Direct raw generation covers
+   trace Figures 4--6, bifurcation Figures 1/2/3/5/7, TMLR Figures 6/7/11/12/13,
    and the TMLR Figure-5 archive lineage in addition to the KPFlow numerical
    routes. Missing or contradictory historical source is labeled blocked
    rather than reconstructed by guesswork.
 6. **Complete:** remove copied legacy trees and generated artifacts after
    recording their external/Git provenance. A historical experiment is ported
    only when promoted into a tested maintained runner.
-7. **Complete:** the final tree passes 109 tests, all four registry/dry-run
-   checks, representative numerical smoke runs, five notebook executions from
+7. **Complete:** the final tree passes 109 tests, all four registry-based
+   paper dry-run checks, validation of the frozen Green-paper sources,
+   representative numerical smoke runs, five notebook executions from
    a fresh wheel target, wheel-content inspection, and artifact/size audits.
 8. **Complete:** exact-file, AST-body, and notebook-cell scans found no
    unexplained maintained algorithm clone. Maintained examples and paper

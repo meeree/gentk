@@ -16,12 +16,15 @@ the core instead of vendoring it.
   single stock-PyTorch recurrent-cell bridge. `research/_io.py` owns the tiny
   shared atomic-save, hashing, state-clone, and shard-parsing primitives.
   Paper-specific equations and configurations stay with the paper.
-- A historical formula may remain paper-local only when it explains a
-  published result. Its name must say `historical` or `paper_faithful`, and it
-  must call a shared engine rather than copy one.
+- A historical formula in a maintained runner may remain paper-local only when
+  it explains a published result. Its name must say `historical` or
+  `paper_faithful`, and it must call a shared engine rather than copy one.
+  Frozen files under `paper_sources/` are non-imported provenance snapshots;
+  they retain original names/imports but contain no copied operator core.
 - Generated data, checkpoints, tables, caches, and bulk rendered outputs are
   not source. Paper runners require an explicit output directory; only the
-  small, status-labeled root `figures/` gallery is intentionally tracked.
+  reviewed root `figures/` gallery of exact publication assets and selected
+  verified results is intentionally tracked.
 
 ## Cleanup in this branch
 
@@ -67,12 +70,15 @@ the core instead of vendoring it.
 The final tree passes every release item:
 
 - [x] all 109 root and bounded paper tests pass;
-- [x] all four paper CLIs pass `--list` and no-write dry runs;
+- [x] all four registry-based paper CLIs pass `--list` and no-write dry runs;
 - [x] representative numerical smoke runs pass for each runnable lineage;
 - [x] all five notebooks validate and execute with `gentk` imported from a
   fresh wheel target (the Pythia notebook uses `GENTK_PYTHIA_RESULTS`);
-- [x] exact-file, AST-body, and notebook-cell scans across 73 Python files and
-  11 notebook code cells find no unexplained maintained algorithm clone;
+- [x] maintained-code exact-file, AST-body, and notebook-cell scans across 74
+  Python files and 11 notebook code cells find no unexplained algorithm clone;
+- [x] a full-tree exact-file scan across 108 Python files and 34 notebook code
+  cells finds no whole-file duplicate; expected equation-level overlap is
+  confined to the documented frozen `paper_sources/` provenance bundles;
 - [x] no maintained `sys.path` mutation or runtime workstation path exists,
   and no generated data/checkpoint artifact or uncurated figure tree is
   tracked;

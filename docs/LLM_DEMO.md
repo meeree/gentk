@@ -22,6 +22,12 @@ Follow it with `notebook_examples/layerwise_green_quickstart.ipynb` to show the
 exact depth-causal Green abstraction behind the transformer work. That demo is
 synthetic by design and downloads nothing.
 
+For a publication-quality slide, use the exact published
+[`GeNTK Figure 14`](../figures/gentk/figure_14_pythia_validation.pdf). It is the
+two-panel Pythia factorization/weight-site validation from the TMLR paper, not
+a smoke reconstruction. The across-scale plot remains the better live-demo
+companion because it can be regenerated cheaply from aggregate results.
+
 ## Useful original notebooks, not copied
 
 These remain at their original paths to avoid vendoring duplicate adapters,
@@ -38,9 +44,9 @@ large saved outputs, or stale execution state:
 ## Best existing figures
 
 The clean effective-rank notebook regenerates its own plots. For a slide deck,
-its across-scale view is included in the compact
-[`figures/`](../figures/README.md) gallery. These original rendered figures are
-the strongest additional candidates:
+its across-scale view and the exact published GeNTK Pythia validation are in
+the [`figures/`](../figures/README.md) gallery. These original rendered figures
+are the strongest additional candidates:
 
 1. `/home/ws3/Desktop/james/RNN-Learning-Theory/data/pythia_ntk_effective_rank/final_figure/pythia_hidden_ntk_scaling_and_pretraining.pdf`
    — best two-panel overview of model width and pretraining.

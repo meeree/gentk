@@ -6,19 +6,23 @@ source-only adapter validates these external inputs but does not vendor them.
 
 The paper has seven numbered figures and one normal-form table. Every final
 PDF reports Inkscape 1.4.2 as its creator, so none is a byte-for-byte direct
-Matplotlib product. The maintained code in this package regenerates numerical
-content in clean layouts.
+Matplotlib product. Byte-identical copies of all seven official assets are the
+visual source of truth in [`figures/bifurcation/`](../../../figures/bifurcation/).
+The actual historical panel scripts are preserved in
+[`paper_sources/`](paper_sources/README.md). The maintained modules elsewhere
+in this package are current-GeNTK API migrations and numerical audits; their
+clean layouts are not replacements for the published figures.
 
-| Paper item | Frozen paper asset (bytes) | Canonical numerical source | Package status |
+| Paper item | Exact gallery asset (published bytes) | Canonical numerical source | Maintained API-migration status |
 |---|---:|---|---|
-| Figure 1 | `paper_summary_merged_v8.pdf` (2,010,867) | `bif_ntk/main/tasks/rnn_fixed_point_bifurcation_demo_nd_bias_sgd_snapshots.py` plus v7 compositor | Partial raw-v7 reconstruction; restricted-GeNTK and editorial panels omitted; manual v8 unavailable |
-| Figure 2 | `bifurcation_dmu_alpha_summary_T25_highres_gray.pdf` (6,326,183) | `bif_ntk/pitchfork/bifurcation_dg_h_summary_highres.py` | Maintained in `normal_forms.py` |
+| Figure 1 | [`figure_01_student_teacher_bifurcation.pdf`](../../../figures/bifurcation/figure_01_student_teacher_bifurcation.pdf) (2,010,867) | `bif_ntk/main/tasks/rnn_fixed_point_bifurcation_demo_nd_bias_sgd_snapshots.py` plus v7 compositor | Partial raw-v7 audit; restricted-GeNTK and editorial panels omitted; manual v8 compositor unavailable |
+| Figure 2 | [`figure_02_normal_form_sensitivity.pdf`](../../../figures/bifurcation/figure_02_normal_form_sensitivity.pdf) (6,326,183) | `bif_ntk/pitchfork/bifurcation_dg_h_summary_highres.py` | Numerical API migration in `normal_forms.py`; not the Inkscape visual source |
 | Table 1 | TeX lines 206--233 | Analytic normal forms | Maintained as `corrected` Figure-2 mode |
-| Figure 3 | `dense_coupled_five_paper.pdf` (426,523) | `dense_coupled_five_spectra.py` and `dense_coupled_five_validation.py` | Maintained jointly in `dense_validation.py` |
-| Figure 4 | `interference_main_fig.pdf` (332,148) | `paired_motifs/make_behemoth_figure1.py` | Blocked: maintained panels F/G plot different quantities from the manuscript caption |
-| Figure 5 | `paper_true_residual_natgrad_one_panel.pdf` (22,012) | paired-motif true-residual natural-gradient runner and plotter | Raw common-horizon generator plus frozen-input renderer |
-| Figure 6 | `memorypro_bifurcation_gentk_overlay.pdf` (2,150,756) | flexible-multitask analysis/continuation scripts | Separate-axis paper audit plus post-paper corrected lineage |
-| Figure 7 | `dense_coupled_five_main.pdf` (88,983) | same dense-coupled pair as Figure 3 | Maintained jointly in `dense_validation.py` |
+| Figure 3 | [`figure_03_dense_cmrl_validation.pdf`](../../../figures/bifurcation/figure_03_dense_cmrl_validation.pdf) (426,523) | `dense_coupled_five_spectra.py` and `dense_coupled_five_validation.py` | Numerical API migration shared with Figure 7 in `dense_validation.py` |
+| Figure 4 | [`figure_04_joint_task_interference.pdf`](../../../figures/bifurcation/figure_04_joint_task_interference.pdf) (332,148) | `paired_motifs/make_behemoth_figure1.py` | Audit renderer remains blocked: panels F/G differ from the manuscript caption |
+| Figure 5 | [`figure_05_low_rank_natural_gradient.pdf`](../../../figures/bifurcation/figure_05_low_rank_natural_gradient.pdf) (22,012) | paired-motif true-residual natural-gradient runner and plotter | Current-API common-horizon generator plus frozen-input audit renderer |
+| Figure 6 | [`figure_06_memorypro_operator_signatures.pdf`](../../../figures/bifurcation/figure_06_memorypro_operator_signatures.pdf) (2,150,756) | flexible-multitask analysis/continuation scripts | Separate-axis paper audit plus post-paper corrected lineage; neither replaces the official composite |
+| Figure 7 | [`figure_07_full_dense_validation.pdf`](../../../figures/bifurcation/figure_07_full_dense_validation.pdf) (88,983) | same dense-coupled pair as Figure 3 | Numerical API migration shared with Figure 3 in `dense_validation.py` |
 
 ## Figure 1: student--teacher pitchfork
 

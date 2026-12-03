@@ -1,8 +1,14 @@
 # Center-Manifold Reduction of Learning at Bifurcations
 
-Clean, source-only reproduction package for arXiv:2605.12763v2,
+Paper-source archive and current-API reproduction package for arXiv:2605.12763v2,
 *Center-Manifold Reduction of Learning at Bifurcations: Interference and Rich
 Learning in Recurrent Neural Networks*.
+
+The visual source of truth is the seven byte-identical published PDFs in
+[`figures/bifurcation/`](../../../figures/bifurcation/). The actual local
+panel-generating scripts are preserved without scientific rewrites in
+[`paper_sources/`](paper_sources/README.md), together with their original
+paths, hashes, external requirements, and manual-composition boundaries.
 
 This directory is deliberately smaller than the historical experiment trees.
 It contains compact, resumable raw trainers for Figures 1 and 5, one
@@ -12,12 +18,15 @@ implementation for Figures 3 and 7. A single source-only adapter,
 runs, provides an explicitly blocked audit rendering of Figure 4 from a
 documented external run, and provides two explicit audit modes for Figure 6.
 It validates frozen sizes and, on request, SHA-256 identities before rendering;
-it never substitutes synthetic data or writes beside an input.
+it never substitutes synthetic data or writes beside an input. These maintained
+modules are current-GeNTK API migrations and audit tools, not replacement
+plotting sources for the published colors or layouts.
 
-No checkpoint, result table, generated figure, notebook, legacy operator,
-`kpflow` adapter, or October 2026 three-bit-flip-flop experiment is vendored
-here. See [FIGURE_MAP.md](FIGURE_MAP.md) for the exact lineage, source paths,
-hashes, inputs, omissions, and scientific caveats.
+No checkpoint, result table, generated data, notebook, legacy operator,
+`kpflow` adapter, or October 2026 three-bit-flip-flop experiment is vendored in
+this package. The root gallery contains only the seven official paper assets.
+See [FIGURE_MAP.md](FIGURE_MAP.md) for the exact lineage, source paths, hashes,
+inputs, omissions, and scientific caveats.
 
 ## Quick start
 
@@ -233,6 +242,7 @@ from the core library's participation-ratio `effrank` statistic.
    it is not a scientifically valid shared-axis overlay. `corrected-fixation`
    uses continuation data generated after the paper and is not the published
    lineage.
-7. The final paper PDFs were manually composed in Inkscape. The generated
-   files here reproduce the numerical content in a clean layout, not
-   pixel-identical editorial composites.
+7. The final paper PDFs were manually composed in Inkscape and are preserved
+   byte-for-byte in the root gallery. Outputs from the maintained API-migration
+   runners are numerical audits in clean layouts; they are not visual
+   replacements for those published assets.

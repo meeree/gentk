@@ -8,7 +8,8 @@ Green operator, and resulting kernel without materializing the full matrices.
 This branch is the clean migration line based on upstream `implicitform`.
 Consolidated paper runners and provenance maps live under `research/`; copied
 legacy trees and bulk generated artifacts remain external or recoverable from
-Git. A small, status-labeled preview is promoted under `figures/`.
+Git. A curated set of exact publication assets and verified results is kept
+under `figures/`.
 The root `examples/` and `notebook_examples/` directories are reserved for
 small maintained demos.
 See [the migration record](docs/MIGRATION.md) for the exact base commit and
@@ -53,8 +54,8 @@ The sign convention is important: `DthetaF` differentiates the residual
   implementation.
 - `examples/`: deterministic CPU demos of supported APIs.
 - `notebook_examples/`: presentation-oriented, bounded notebooks.
-- [`figures/`](figures/README.md): an approximately 1.1 MB curated gallery
-  with explicit paper-derived, saved-results, and smoke-scale labels.
+- [`figures/`](figures/README.md): an 18.88 MiB curated gallery containing 24
+  exact published assets plus three explicitly labeled trace/Pythia results.
 - `research/papers/`: publication-linked reproduction code and source maps.
 - `research/language_models/`: optional Pythia/LLM analysis with explicit
   resource tiers.
@@ -83,7 +84,9 @@ campaigns are separately labeled in their research READMEs.
 - [Operator perspective on recurrent learning](https://arxiv.org/abs/2507.06381)
 - [Randomized numerical linear algebra for NTK metrics](https://arxiv.org/abs/2511.10796)
 - [Center-manifold reduction of learning at bifurcations](https://arxiv.org/abs/2605.12763)
+- [Disentangling computation with the Green's operator](https://arxiv.org/abs/2609.40292)
 
-Original paper scripts remain scientific source material in Git and the
-untouched source checkouts. Only consolidated, tested clients of the implicit
-API are carried in this branch.
+Compact frozen paper-source bundles are retained as provenance when they are
+needed to explain a published result. Maintained code remains consolidated on
+the implicit API; historical sources are not imported as alternate library
+implementations.

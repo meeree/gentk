@@ -1,14 +1,17 @@
 # Paper reproduction index
 
-This branch consolidates the four GeNTK/KPFlow paper lineages without copying
+This branch consolidates five GeNTK/KPFlow paper lineages without copying
 their generated arrays, datasets, checkpoints, or bulk figure trees. Each
-paper package has one registry entrypoint, one complete figure map, and only
-the paper-specific code that cannot sensibly live in the GeNTK core. A small
-root-level `figures/` gallery promotes selected outputs with explicit
-paper-derived, saved-results, or smoke-scale labels.
+paper package has a complete figure map and only the paper-specific code that
+cannot sensibly live in the GeNTK core. Four have registry entrypoints; the
+frozen Green workshop lineage retains its true notebook/script sources. The
+root `figures/` gallery contains exact final assets for the three requested
+papers, two verified trace figures, and one explicitly labeled Pythia demo.
 
 ## Status vocabulary
 
+- **Exact published asset**: copied byte-for-byte from the official paper
+  source archive; authoritative for layout, labels, and colors.
 - **Runnable**: source and configuration are present; the entrypoint executes
   the numerical pipeline.
 - **Manuscript-corrected rerun**: the maintained pipeline follows the stated
@@ -34,12 +37,13 @@ paper-derived, saved-results, or smoke-scale labels.
 
 ## Papers
 
-| Paper | Current audited version | Package | Numerical coverage | Principal blockers |
+| Paper | Current audited version | Package | Preserved coverage | Principal blockers |
 | --- | --- | --- | --- | --- |
 | *KPFlow: An Operator Perspective on Dynamic Collapse Under Gradient Descent Training of Recurrent Networks* | [arXiv:2507.06381v1](https://arxiv.org/abs/2507.06381v1) | `papers/kpflow_operator/` | 11 numerical routes and 4 editorial figures mapped; several routes reconstruct only the core numerical panels | partial shards do not yet serialize mergeable rows or have a finalizer; Figures 2, 4--6, 10, 12, 14, and 15 omit published panels, smoothing, bands, or overlays |
 | *Fast Generalized Neural Tangent Kernel Statistics via Trace Estimation* | [arXiv:2511.10796v2](https://arxiv.org/abs/2511.10796v2) | `papers/trace_estimation_iclr/` | Figures 1/2/4/7 have JSON-only numerical campaigns; Figures 5/6 have resumable raw campaigns plus frozen-aggregate renderers; all 8 are mapped | final all-block Pythia source/results are missing for Figures 3/8; Figures 1/2/4/7 still need aggregation and rendering; exact Figure-6 teachers and frozen aggregates are external |
-| *Center-Manifold Reduction of Learning at Bifurcations: Interference and Rich Learning in Recurrent Neural Networks* | [arXiv:2605.12763v2](https://arxiv.org/abs/2605.12763v2) | `bifurcation_gentk/center_manifold_2605_12763/` | Figures 2/3/5/7 have maintained numerical routes; Figure 1 is partial; Figure 6 is an audited mismatch reconstruction; all 7 are mapped | Figure 4 is blocked by two panel-quantity mismatches; Figure 1 omits the restricted-GeNTK and editorial panels; Figure 2/Table 1 and Figure 6 retain documented publication/source discrepancies |
-| *The Global Empirical NTK: Self-Referential Bias and Dimensionality of Gradient Descent Learning* | [arXiv:2605.08746v2](https://arxiv.org/abs/2605.08746v2) | `papers/tmlr_gentk/` | Figures 7/12/13 have manuscript-corrected sharded routes; Figure 5 has a resumable archive-lineage route; Figures 3/9 are structural reconstructions; all 14 are mapped | Figures 6/11 need input-distribution and shared-base corrections; Figures 4/10/14 remain blocked; the linked OpenReview artifact is an older paper version and is not this package's reproduction target |
+| *Center-Manifold Reduction of Learning at Bifurcations: Interference and Rich Learning in Recurrent Neural Networks* | [arXiv:2605.12763v2](https://arxiv.org/abs/2605.12763v2) | `bifurcation_gentk/center_manifold_2605_12763/` | All 7 exact final PDFs; 16 canonical historical source scripts; maintained numerical routes for Figures 1/2/3/4/5/7 and a Figure-6 audit | Final layouts are Inkscape composites; the Figure-1 v8 compositor is missing; Figure 4 and Figure 6 retain documented publication/source discrepancies |
+| *The Global Empirical NTK: Self-Referential Bias and Dimensionality of Gradient Descent Learning* | [arXiv:2605.08746v2](https://arxiv.org/abs/2605.08746v2) | `papers/tmlr_gentk/` | All 14 exact final PDFs; compact canonical historical sources for the numerical figure families; maintained current-API runners | Figure 4's final statistics are missing; Figures 5/6/9/10/11/14 retain documented source/caption or implementation discrepancies; most final layouts are Inkscape composites |
+| *Disentangling Computation in Multi-Task Neural Networks with the Green's Operator* | [arXiv:2609.40292v1](https://arxiv.org/abs/2609.40292v1) | `papers/green_operator_workshop/` | All 3 exact final PDFs; output-free true notebook, Schmidt analysis, model/task definitions, and a thin current-core adapter | Figure 1's generator and all editable Inkscape composites are missing; checkpoint inputs remain external; the paper's signed all-ones contraction must not be confused with a tensor partial trace |
 
 ## Commands
 
@@ -53,6 +57,11 @@ python -m research.papers.trace_estimation_iclr.reproduce --list
 python -m research.bifurcation_gentk.center_manifold_2605_12763.reproduce --list
 python -m research.papers.tmlr_gentk.reproduce --list
 ```
+
+The Green workshop package has no synthetic registry wrapper. Its README gives
+the exact checkpoint contract and commands for the recovered notebook and
+Schmidt script. This keeps the historical source visible without inventing an
+end-to-end runner that did not exist.
 
 Every entrypoint supports a no-compute plan and an explicit output directory:
 
@@ -85,17 +94,20 @@ one-format-per-figure review step rather than runner behavior.
 5. October 2026 `three_bit_flipflop` and the later Pythia fissure work postdate
    the bifurcation paper. They remain active research and are not presented as
    sources for its figures.
-6. The later Green-routing study is also distinct from all four formal paper
-   packages: it uses corrected Frobenius/tensor-partial-trace geometry and
-   remains active research under `green_routing/` until a compact
-   checkpoint-free fixture exists.
+6. The September 2026 Green-operator workshop paper uses the historical signed
+   uniform-direction (all-ones) reduction. Its exact assets and original source
+   lineage are frozen under `papers/green_operator_workshop/`.
+7. The later corrected Green-routing audit uses Frobenius response geometry
+   and exact/stochastic tensor partial traces. It remains active research under
+   `green_routing/` and is not substituted into the workshop figures.
 
 ## Non-duplication rules
 
 - `src/gentk/` is the only maintained operator implementation.
-- Paper code imports `GlobalConstraint`, `LinearOperator`, and the maintained
-  trace utilities; it does not vendor `op_common.py`, old K/P classes, or
-  alternate pytree flatteners.
+- Maintained paper runners import `GlobalConstraint`, `LinearOperator`, and the
+  maintained trace utilities; they do not vendor `op_common.py`, old K/P
+  classes, or alternate PyTree flatteners. Non-imported `paper_sources/`
+  snapshots preserve original imports solely for provenance.
 - Shared Memory-Pro/four-task generation and the generic recurrent-cell
   implicit bridge live once in `research._shared`.
 - Atomic campaign writes, file hashing, state cloning, and shard parsing live
@@ -106,3 +118,6 @@ one-format-per-figure review step rather than runner behavior.
   `historical` or `paper_faithful` rather than replacing the corrected core.
 - Large external inputs are described by source path, size/hash where known,
   and regeneration command. They are never silently copied into this repo.
+- `paper_sources/` directories are compact provenance bundles, not importable
+  alternate implementations. Duplicate core/operator files and generated
+  outputs are deliberately excluded.
